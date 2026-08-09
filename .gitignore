@@ -1,0 +1,76 @@
+# ----------------------------
+# Node
+# ----------------------------
+frontend/node_modules/
+frontend/dist/
+
+# ----------------------------
+# Environment
+# ----------------------------
+.env
+.env.*
+backend/.env
+frontend/.env
+
+# ----------------------------
+# Logs
+# ----------------------------
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ----------------------------
+# Test Output
+# ----------------------------
+frontend/test-results/
+frontend/playwright-report/
+frontend/browser-smoke.png
+*.zip
+
+# ----------------------------
+# Coverage
+# ----------------------------
+coverage/
+*.out
+
+# ----------------------------
+# IDE / Agents
+# ----------------------------
+.vscode/
+.idea/
+.qodo/
+.agents/
+
+# ----------------------------
+# OS
+# ----------------------------
+.DS_Store
+Thumbs.db
+
+# ----------------------------
+# Go
+# ----------------------------
+backend/bin/
+backend/tmp/
+
+# ----------------------------
+# Go Build Output
+# ----------------------------
+*.exe
+*.exe~
+*.test
+*.dll
+*.so
+*.dylib
+
+# Go Coverage
+coverage.out
+coverage.html
+
+# Go Build Binaries
+backend.exe
+websage_test.exe
+
+# Go Test Files (Excluded from commits)
+backend/internal/service/health_service_test.go

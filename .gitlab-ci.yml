@@ -1,0 +1,27 @@
+stages:
+  - deploy_dev
+
+variables:
+  DEPLOY_PATH: "/home/dev/webapps/websage"
+
+deploy_dev:
+  stage: deploy_dev
+  only:
+    - develop
+
+  script:
+    - echo "Deploying WebSage to Dev Server..."
+
+    - |
+      ssh $SSH_USER@$SSH_SERVER "
+        echo '--- Pulling latest code ---' &&
+
+        cd $DEPLOY_PATH && \
+        git fetch --all && \
+        git reset --hard origin/develop && \
+
+        echo '--- Rebuilding and Updating Services ---' && \
+        docker compose up -d --build && \
+
+        echo '--- Dev Deployment Completed Successfully ---'
+      "
