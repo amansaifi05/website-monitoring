@@ -31,14 +31,13 @@ WebSage is a lightweight, high-performance, self-hosted website monitoring dashb
 
 ## 📦 Getting Started
 
-### Prerequisites
-* Go (version 1.21 or higher)
-* Node.js (version 18 or higher)
-* PostgreSQL database
+For a comprehensive, step-by-step local setup guide covering tool installations (Git, Go, Node.js, PostgreSQL) and database configuration for Windows, macOS, and Linux, please refer to the:
+
+👉 **[Detailed Setup Guide (SETUP.md)](SETUP.md)**
 
 ---
 
-### Local Development Setup
+### Quick Start
 
 #### 1. Database Setup
 Ensure PostgreSQL is running and create a database named `Websage`. Configure your connection string in the environment variables (e.g. `DATABASE_URL`).
