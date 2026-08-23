@@ -19,7 +19,7 @@ type MonitorService interface {
 	Update(ctx context.Context, id string, request model.MonitorRequest) (model.Monitor, error)
 	Delete(ctx context.Context, id string) error
 	Stats(ctx context.Context) (model.DashboardStats, error)
-	Activity(ctx context.Context, limit int) ([]model.ActivityItem, error)
+	Activity(ctx context.Context, page, perPage int) (model.PaginatedActivityResponse, error)
 }
 
 type monitorService struct {
@@ -114,11 +114,14 @@ func (s *monitorService) Stats(ctx context.Context) (model.DashboardStats, error
 	return stats, nil
 }
 
-func (s *monitorService) Activity(ctx context.Context, limit int) ([]model.ActivityItem, error) {
-	if limit < 1 || limit > 100 {
-		limit = 20
+func (s *monitorService) Activity(ctx context.Context, page, perPage int) (model.PaginatedActivityResponse, error) {
+	if page < 1 {
+		page = 1
 	}
-	return s.monitors.GetActivity(ctx, limit)
+	if perPage < 1 || perPage > 100 {
+		perPage = 100
+	}
+	return s.monitors.GetActivity(ctx, page, perPage)
 }
 
 func monitorFromRequest(request model.MonitorRequest) (model.Monitor, error) {

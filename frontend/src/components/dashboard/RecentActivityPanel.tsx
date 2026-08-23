@@ -1,4 +1,6 @@
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, format } from 'date-fns';
+import { ArrowRight } from 'lucide-react';
+import { useNavigate } from 'react-router';
 
 import type { ActivityItem } from '@/types/monitor';
 
@@ -7,6 +9,8 @@ type RecentActivityPanelProps = {
 };
 
 export function RecentActivityPanel({ activity }: RecentActivityPanelProps) {
+  const navigate = useNavigate();
+
   return (
     <section className="liquid-glass rounded-md p-4">
       <div className="relative z-10">
@@ -35,10 +39,28 @@ export function RecentActivityPanel({ activity }: RecentActivityPanelProps) {
                 <div className="mt-2 flex flex-wrap gap-3 text-xs text-muted-foreground">
                   <span>{item.http_status_code ?? '-'}</span>
                   <span>{item.response_time_ms}ms</span>
-                  <span>{formatDistanceToNow(new Date(item.checked_at), { addSuffix: true })}</span>
+                  <span 
+                    className="flex flex-wrap items-center gap-1"
+                    title={format(new Date(item.checked_at), 'yyyy-MM-dd HH:mm:ss')}
+                  >
+                    <span>{formatDistanceToNow(new Date(item.checked_at), { addSuffix: true })}</span>
+                    <span className="text-[10px] opacity-75 font-mono">({format(new Date(item.checked_at), 'HH:mm:ss')})</span>
+                  </span>
                 </div>
               </div>
             ))
+          )}
+          
+          {activity.length > 0 && (
+            <div className="mt-4 pt-3 border-t border-border/50 flex justify-end">
+              <button
+                onClick={() => navigate('/activity')}
+                className="group flex items-center gap-1 text-xs font-semibold text-primary hover:text-primary/80 transition-colors focus:outline-none"
+              >
+                <span>View All Activity</span>
+                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+              </button>
+            </div>
           )}
         </div>
       </div>

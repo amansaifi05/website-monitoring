@@ -101,6 +101,36 @@ export type ActivityItem = {
   response_time_ms: number;
   error_message?: string;
   checked_at: string;
+  dns_resolved_ip?: string | null;
+  dns_lookup_time_ms?: number | null;
+  dns_status?: string | null;
+  ssl_status?: string | null;
+  ssl_issuer?: string | null;
+  ssl_valid_until?: string | null;
+  ssl_days_remaining?: number | null;
+  ssl_handshake_time_ms?: number | null;
+  ssl_version?: string | null;
+  ssl_cipher_suite?: string | null;
+  http_response_size?: number | null;
+  http_redirect_count?: number | null;
+  http_final_url?: string | null;
+  failure_reason?: string | null;
+  failure_category?: string | null;
+  failure_code?: string | null;
+  failure_details?: string | null;
+  suggested_action?: string | null;
+  health_score?: number;
+};
+
+export type PaginatedActivityResponse = {
+  items: ActivityItem[];
+  total: number;
+  page: number;
+  per_page: number;
+  total_pages: number;
+  success_rate: number;
+  avg_latency: number;
+  total_failures: number;
 };
 
 export type AppSettings = {

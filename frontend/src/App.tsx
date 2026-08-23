@@ -29,6 +29,7 @@ const ReportsPage = lazy(() => import('@/pages/ReportsPage'));
 const StatusPagesPage = lazy(() => import('@/pages/StatusPagesPage'));
 const NotificationsPage = lazy(() => import('@/pages/NotificationsPage'));
 const SettingsPage = lazy(() => import('@/pages/SettingsPage'));
+const ActivityPage = lazy(() => import('@/pages/ActivityPage'));
 const Login = lazy(() => import('@/pages/Login'));
 const SetPassword = lazy(() => import('@/pages/SetPassword'));
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
@@ -156,6 +157,7 @@ function AppContent() {
         <Route path="/status-pages" element={<Suspense fallback={null}><StatusPagesPage /></Suspense>} />
         <Route path="/notifications" element={<Suspense fallback={null}><NotificationsPage /></Suspense>} />
         <Route path="/settings" element={<Suspense fallback={null}><SettingsPage /></Suspense>} />
+        <Route path="/activity" element={<Suspense fallback={null}><ActivityPage /></Suspense>} />
       </Route>
       <Route
         path="/"

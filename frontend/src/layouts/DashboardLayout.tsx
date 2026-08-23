@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
 import { DashboardTopNav } from '@/components/dashboard/DashboardTopNav';
+import Footer from '@/sections/Footer';
 
 type DashboardLayoutProps = {
   children: ReactNode;
@@ -53,6 +54,7 @@ export function DashboardLayout({
             showAdd={showAdd}
           />
           <main className="flex-1 px-4 py-4 sm:px-6 lg:px-8">{children}</main>
+          <Footer variant="compact" />
         </div>
       </div>
     </div>

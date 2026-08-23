@@ -45,7 +45,7 @@ export function useDashboardData(): DashboardData {
     ]);
     setMonitors(monitorList);
     setStats(dashboardStats);
-    setActivity(recentActivity);
+    setActivity(recentActivity.items);
     setSettings(appSettings);
   }, []);
 

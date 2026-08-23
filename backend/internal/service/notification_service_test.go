@@ -187,8 +187,8 @@ func (m *mockMonitorRepository) GetLastChecksStatus(ctx context.Context, monitor
 func (m *mockMonitorRepository) GetStats(ctx context.Context) (model.DashboardStats, error) {
 	return model.DashboardStats{}, nil
 }
-func (m *mockMonitorRepository) GetActivity(ctx context.Context, limit int) ([]model.ActivityItem, error) {
-	return nil, nil
+func (m *mockMonitorRepository) GetActivity(ctx context.Context, page, perPage int) (model.PaginatedActivityResponse, error) {
+	return model.PaginatedActivityResponse{}, nil
 }
 func (m *mockMonitorRepository) UpdateNotificationStatus(ctx context.Context, id string, lastSentAt *time.Time, lastType *string, nextReminderAt *time.Time, reminderInterval int, lastRecoveryAt *time.Time) error {
 	m.lastSentAt = lastSentAt

@@ -24,7 +24,7 @@ type MonitorRepository interface {
 	RecordCheck(ctx context.Context, monitorID string, h model.HealthResult, checkedAt time.Time, intervalSeconds int) (model.Monitor, error)
 	GetLastChecksStatus(ctx context.Context, monitorID string, limit int) ([]string, error)
 	GetStats(ctx context.Context) (model.DashboardStats, error)
-	GetActivity(ctx context.Context, limit int) ([]model.ActivityItem, error)
+	GetActivity(ctx context.Context, page, perPage int) (model.PaginatedActivityResponse, error)
 	UpdateNotificationStatus(ctx context.Context, id string, lastSentAt *time.Time, lastType *string, nextReminderAt *time.Time, reminderInterval int, lastRecoveryAt *time.Time) error
 }
 
@@ -315,10 +315,10 @@ func (r *postgresMonitorRepository) RecordCheck(ctx context.Context, monitorID s
 			response_time_ms = $4,
 			last_checked_at = $5::timestamptz,
 			uptime_percentage = uptime.percentage,
-			next_check_at = $5::timestamptz + ($6 * interval '1 second'),
+			next_check_at = $33::timestamptz + ($6 * interval '1 second'),
 			is_slow = $7,
-			slow_response_count = CASE WHEN $7 = TRUE THEN slow_response_count + 1 ELSE slow_response_count END,
-			last_slow_response_at = CASE WHEN $7 = TRUE THEN $5::timestamptz ELSE last_slow_response_at END,
+			slow_response_count = CASE WHEN $34 = TRUE THEN slow_response_count + 1 ELSE slow_response_count END,
+			last_slow_response_at = CASE WHEN $35 = TRUE THEN $36::timestamptz ELSE last_slow_response_at END,
 			
 			dns_resolved_ip = $8,
 			dns_lookup_time_ms = $9,
@@ -368,6 +368,7 @@ func (r *postgresMonitorRepository) RecordCheck(ctx context.Context, monitorID s
 		h.FailureReason, h.FailureCategory, h.FailureCode, h.FailureDetails, h.SuggestedAction, h.HealthScore,
 		newConsecutiveFailures, newConsecutiveSuccesses, newStateChangeAt,
 		h.DNSExpirationDate, h.DNSRegistrationStatus, h.DNSDaysRemaining,
+		checkedAt, h.IsSlow, h.IsSlow, checkedAt, // $33, $34, $35, $36
 	)
 	
 	updated, err := scanMonitor(row)
@@ -424,32 +425,134 @@ func (r *postgresMonitorRepository) GetStats(ctx context.Context) (model.Dashboa
 	return stats, nil
 }
 
-func (r *postgresMonitorRepository) GetActivity(ctx context.Context, limit int) ([]model.ActivityItem, error) {
-	rows, err := r.db.Query(ctx, `
-		SELECT c.id, c.monitor_id, m.name, m.url, c.status, c.http_status_code, c.response_time_ms,
-			COALESCE(c.error_message, ''), c.checked_at
+func (r *postgresMonitorRepository) GetActivity(ctx context.Context, page, perPage int) (model.PaginatedActivityResponse, error) {
+	dateStr, _ := ctx.Value("activity_date").(string)
+	monitorID, _ := ctx.Value("activity_monitor_id").(string)
+	statusStr, _ := ctx.Value("activity_status").(string)
+	searchStr, _ := ctx.Value("activity_search").(string)
+
+	if page < 1 {
+		page = 1
+	}
+	if perPage < 1 || perPage > 100 {
+		perPage = 100
+	}
+	offset := (page - 1) * perPage
+
+	whereClause := "WHERE 1=1"
+	args := []interface{}{}
+	argIdx := 1
+
+	if dateStr != "" {
+		whereClause += fmt.Sprintf(" AND c.checked_at::date = $%d::date", argIdx)
+		args = append(args, dateStr)
+		argIdx++
+	} else {
+		whereClause += " AND c.checked_at >= NOW() - INTERVAL '4 days'"
+	}
+
+	if monitorID != "" && monitorID != "ALL" {
+		whereClause += fmt.Sprintf(" AND c.monitor_id = $%d::uuid", argIdx)
+		args = append(args, monitorID)
+		argIdx++
+	}
+
+	if statusStr != "" && statusStr != "ALL" {
+		whereClause += fmt.Sprintf(" AND c.status = $%d", argIdx)
+		args = append(args, statusStr)
+		argIdx++
+	}
+
+	if searchStr != "" {
+		whereClause += fmt.Sprintf(" AND (m.name ILIKE '%%' || $%d || '%%' OR m.url ILIKE '%%' || $%d || '%%')", argIdx, argIdx)
+		args = append(args, searchStr)
+		argIdx++
+	}
+
+	countQuery := fmt.Sprintf(`
+		SELECT 
+			COUNT(*), 
+			COUNT(*) FILTER (WHERE c.status = 'DOWN'), 
+			COALESCE(AVG(c.response_time_ms), 0)
 		FROM monitor_checks c
 		JOIN monitors m ON m.id = c.monitor_id
-		ORDER BY c.checked_at DESC
-		LIMIT $1
-	`, limit)
+		%s
+	`, whereClause)
+
+	var total, totalFailures int
+	var avgLatencyFloat float64
+	err := r.db.QueryRow(ctx, countQuery, args...).Scan(&total, &totalFailures, &avgLatencyFloat)
 	if err != nil {
-		return nil, fmt.Errorf("get activity: %w", err)
+		return model.PaginatedActivityResponse{}, fmt.Errorf("count activity: %w", err)
+	}
+
+	avgLatency := int(avgLatencyFloat + 0.5)
+	var successRate float64
+	if total > 0 {
+		successRate = float64(total-totalFailures) / float64(total) * 100.0
+		successRate = float64(int(successRate*10+0.5)) / 10.0
+	} else {
+		successRate = 100.0
+	}
+
+	totalPages := 0
+	if total > 0 {
+		totalPages = (total + perPage - 1) / perPage
+	}
+
+	dataArgs := append([]interface{}{}, args...)
+	limitArgIdx := argIdx
+	offsetArgIdx := argIdx + 1
+	dataQuery := fmt.Sprintf(`
+		SELECT c.id, c.monitor_id, m.name, m.url, c.status, c.http_status_code, c.response_time_ms,
+			COALESCE(c.error_message, ''), c.checked_at,
+			c.dns_resolved_ip, c.dns_lookup_time_ms, c.dns_status,
+			c.ssl_status, c.ssl_issuer, c.ssl_valid_until, c.ssl_days_remaining, c.ssl_handshake_time_ms, c.ssl_version, c.ssl_cipher_suite,
+			c.http_response_size, c.http_redirect_count, c.http_final_url,
+			c.failure_reason, c.failure_category, c.failure_code, c.failure_details, c.suggested_action,
+			c.health_score
+		FROM monitor_checks c
+		JOIN monitors m ON m.id = c.monitor_id
+		%s
+		ORDER BY c.checked_at DESC
+		LIMIT $%d OFFSET $%d
+	`, whereClause, limitArgIdx, offsetArgIdx)
+
+	dataArgs = append(dataArgs, perPage, offset)
+
+	rows, err := r.db.Query(ctx, dataQuery, dataArgs...)
+	if err != nil {
+		return model.PaginatedActivityResponse{}, fmt.Errorf("query activity data: %w", err)
 	}
 	defer rows.Close()
 
-	activity := []model.ActivityItem{}
+	items := []model.ActivityItem{}
 	for rows.Next() {
 		var item model.ActivityItem
-		if err := rows.Scan(&item.ID, &item.MonitorID, &item.MonitorName, &item.URL, &item.Status, &item.HTTPStatusCode, &item.ResponseTimeMS, &item.ErrorMessage, &item.CheckedAt); err != nil {
-			return nil, fmt.Errorf("scan activity: %w", err)
+		if err := rows.Scan(
+			&item.ID, &item.MonitorID, &item.MonitorName, &item.URL, &item.Status, &item.HTTPStatusCode, &item.ResponseTimeMS,
+			&item.ErrorMessage, &item.CheckedAt,
+			&item.DNSResolvedIP, &item.DNSLookupTimeMS, &item.DNSStatus,
+			&item.SSLStatus, &item.SSLIssuer, &item.SSLValidUntil, &item.SSLDaysRemaining, &item.SSLHandshakeTimeMS, &item.SSLVersion, &item.SSLCipherSuite,
+			&item.HTTPResponseSize, &item.HTTPRedirectCount, &item.HTTPFinalURL,
+			&item.FailureReason, &item.FailureCategory, &item.FailureCode, &item.FailureDetails, &item.SuggestedAction,
+			&item.HealthScore,
+		); err != nil {
+			return model.PaginatedActivityResponse{}, fmt.Errorf("scan activity item: %w", err)
 		}
-		activity = append(activity, item)
+		items = append(items, item)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate activity: %w", err)
-	}
-	return activity, nil
+
+	return model.PaginatedActivityResponse{
+		Items:         items,
+		Total:         total,
+		Page:          page,
+		PerPage:       perPage,
+		TotalPages:    totalPages,
+		SuccessRate:   successRate,
+		AvgLatency:    avgLatency,
+		TotalFailures: totalFailures,
+	}, nil
 }
 
 func scanMonitors(rows pgx.Rows) ([]model.Monitor, error) {

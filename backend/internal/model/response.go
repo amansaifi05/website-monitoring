@@ -90,15 +90,34 @@ type DashboardStats struct {
 }
 
 type ActivityItem struct {
-	ID             string    `json:"id"`
-	MonitorID      string    `json:"monitor_id"`
-	MonitorName    string    `json:"monitor_name"`
-	URL            string    `json:"url"`
-	Status         string    `json:"status"`
-	HTTPStatusCode *int      `json:"http_status_code"`
-	ResponseTimeMS int       `json:"response_time_ms"`
-	ErrorMessage   string    `json:"error_message,omitempty"`
-	CheckedAt      time.Time `json:"checked_at"`
+	ID                 string     `json:"id"`
+	MonitorID          string     `json:"monitor_id"`
+	MonitorName        string     `json:"monitor_name"`
+	URL                string     `json:"url"`
+	Status             string     `json:"status"`
+	HTTPStatusCode     *int       `json:"http_status_code"`
+	ResponseTimeMS     int        `json:"response_time_ms"`
+	ErrorMessage       string     `json:"error_message,omitempty"`
+	CheckedAt          time.Time  `json:"checked_at"`
+	DNSResolvedIP      *string    `json:"dns_resolved_ip,omitempty"`
+	DNSLookupTimeMS    *int       `json:"dns_lookup_time_ms,omitempty"`
+	DNSStatus          *string    `json:"dns_status,omitempty"`
+	SSLStatus          *string    `json:"ssl_status,omitempty"`
+	SSLIssuer          *string    `json:"ssl_issuer,omitempty"`
+	SSLValidUntil      *time.Time `json:"ssl_valid_until,omitempty"`
+	SSLDaysRemaining   *int       `json:"ssl_days_remaining,omitempty"`
+	SSLHandshakeTimeMS *int       `json:"ssl_handshake_time_ms,omitempty"`
+	SSLVersion         *string    `json:"ssl_version,omitempty"`
+	SSLCipherSuite     *string    `json:"ssl_cipher_suite,omitempty"`
+	HTTPResponseSize   *int       `json:"http_response_size,omitempty"`
+	HTTPRedirectCount  *int       `json:"http_redirect_count,omitempty"`
+	HTTPFinalURL       *string    `json:"http_final_url,omitempty"`
+	FailureReason      *string    `json:"failure_reason,omitempty"`
+	FailureCategory    *string    `json:"failure_category,omitempty"`
+	FailureCode        *string    `json:"failure_code,omitempty"`
+	FailureDetails     *string    `json:"failure_details,omitempty"`
+	SuggestedAction    *string    `json:"suggested_action,omitempty"`
+	HealthScore        int        `json:"health_score"`
 }
 
 type AppSettings struct {
@@ -153,6 +172,17 @@ type Incident struct {
 	ResolvedAt   *time.Time `json:"resolved_at,omitempty"`
 	ErrorMessage string     `json:"error_message,omitempty"`
 	AlertSent    bool       `json:"alert_sent"`
+}
+
+type PaginatedActivityResponse struct {
+	Items         []ActivityItem `json:"items"`
+	Total         int            `json:"total"`
+	Page          int            `json:"page"`
+	PerPage       int            `json:"per_page"`
+	TotalPages    int            `json:"total_pages"`
+	SuccessRate   float64        `json:"success_rate"`
+	AvgLatency    int            `json:"avg_latency"`
+	TotalFailures int            `json:"total_failures"`
 }
 
 

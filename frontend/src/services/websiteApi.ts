@@ -1,4 +1,4 @@
-import type { ActivityItem, AppSettings, DashboardStats, Monitor, MonitorPayload, NotificationSettings, Recipient, EmailHistoryItem, User } from '@/types/monitor';
+import type { AppSettings, DashboardStats, Monitor, MonitorPayload, NotificationSettings, Recipient, EmailHistoryItem, User, PaginatedActivityResponse } from '@/types/monitor';
 
 export type WebsiteStatus = 'UP' | 'DOWN';
 
@@ -132,8 +132,23 @@ export function getDashboardStats(): Promise<DashboardStats> {
   return request<DashboardStats>('/dashboard/stats');
 }
 
-export function getRecentActivity(limit = 12): Promise<ActivityItem[]> {
-  return request<ActivityItem[]>(`/activity?limit=${limit}`);
+export function getRecentActivity(
+  page = 1,
+  perPage = 100,
+  date?: string,
+  monitorId?: string,
+  status?: string,
+  search?: string
+): Promise<PaginatedActivityResponse> {
+  const params = new URLSearchParams();
+  params.set('page', page.toString());
+  params.set('per_page', perPage.toString());
+  if (date) params.set('date', date);
+  if (monitorId && monitorId !== 'ALL') params.set('monitor_id', monitorId);
+  if (status && status !== 'ALL') params.set('status', status);
+  if (search) params.set('search', search);
+
+  return request<PaginatedActivityResponse>(`/activity?${params.toString()}`);
 }
 
 export function getSettings(): Promise<AppSettings> {

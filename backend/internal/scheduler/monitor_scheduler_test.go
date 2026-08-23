@@ -74,7 +74,7 @@ func (r *mockMonitorRepository) RecordCheckForRegion(ctx context.Context, monito
 func (r *mockMonitorRepository) UpdateNotificationStatus(ctx context.Context, id string, lastSentAt *time.Time, lastType *string, nextReminderAt *time.Time, reminderInterval int, lastRecoveryAt *time.Time) error { return nil }
 func (r *mockMonitorRepository) GetLastChecksStatus(ctx context.Context, monitorID string, limit int) ([]string, error) { return nil, nil }
 func (r *mockMonitorRepository) GetStats(ctx context.Context) (model.DashboardStats, error) { return model.DashboardStats{}, nil }
-func (r *mockMonitorRepository) GetActivity(ctx context.Context, limit int) ([]model.ActivityItem, error) { return nil, nil }
+func (r *mockMonitorRepository) GetActivity(ctx context.Context, page, perPage int) (model.PaginatedActivityResponse, error) { return model.PaginatedActivityResponse{}, nil }
 
 // Mock NotificationService
 type mockNotificationService struct{}

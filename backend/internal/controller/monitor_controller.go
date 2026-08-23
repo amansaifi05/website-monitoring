@@ -1,6 +1,7 @@
 package controller
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -87,15 +88,39 @@ func (mc *MonitorController) Stats(c *gin.Context) {
 }
 
 func (mc *MonitorController) Activity(c *gin.Context) {
-	limit := 20
-	if raw := c.Query("limit"); raw != "" {
-		parsed, err := strconv.Atoi(raw)
-		if err == nil {
-			limit = parsed
+	page := 1
+	if raw := c.Query("page"); raw != "" {
+		if parsed, err := strconv.Atoi(raw); err == nil && parsed >= 1 {
+			page = parsed
 		}
 	}
 
-	activity, err := mc.monitors.Activity(c.Request.Context(), limit)
+	perPage := 100
+	if raw := c.Query("per_page"); raw != "" {
+		if parsed, err := strconv.Atoi(raw); err == nil && parsed >= 1 {
+			perPage = parsed
+		}
+	} else if raw := c.Query("limit"); raw != "" {
+		if parsed, err := strconv.Atoi(raw); err == nil && parsed >= 1 {
+			perPage = parsed
+		}
+	}
+
+	ctx := c.Request.Context()
+	if date := c.Query("date"); date != "" {
+		ctx = context.WithValue(ctx, "activity_date", date)
+	}
+	if monitorID := c.Query("monitor_id"); monitorID != "" {
+		ctx = context.WithValue(ctx, "activity_monitor_id", monitorID)
+	}
+	if status := c.Query("status"); status != "" {
+		ctx = context.WithValue(ctx, "activity_status", status)
+	}
+	if search := c.Query("search"); search != "" {
+		ctx = context.WithValue(ctx, "activity_search", search)
+	}
+
+	activity, err := mc.monitors.Activity(ctx, page, perPage)
 	if err != nil {
 		utils.JSONError(c, http.StatusInternalServerError, "Unable to load recent activity")
 		return

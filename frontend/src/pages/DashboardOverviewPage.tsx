@@ -58,7 +58,7 @@ export default function DashboardOverviewPage() {
       ]);
       setMonitors(monitorList);
       setStats(dashboardStats);
-      setActivity(recentActivity);
+      setActivity(recentActivity.items);
     } catch (err: any) {
       setError(err.message || 'Failed to load dashboard overview data.');
     } finally {
@@ -173,7 +173,7 @@ export default function DashboardOverviewPage() {
           saving={saving}
         />
         <div className="space-y-4">
-          <RecentActivityPanel activity={activity} />
+          <RecentActivityPanel activity={activity.slice(0, Math.max(1, filteredMonitors.length))} />
         </div>
       </div>
 
