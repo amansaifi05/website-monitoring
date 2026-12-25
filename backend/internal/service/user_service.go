@@ -46,7 +46,10 @@ const resetTokenTTL = 15 * time.Minute
 
 type UserService interface {
 	Authenticate(ctx context.Context, email, password string) (string, model.User, error)
-	InviteUser(ctx context.Context, email, role string) (model.User, string, error)
+	// InviteUser always creates the invite when validation and persistence succeed.
+	// emailSent and emailError describe the separate delivery outcome so callers can
+	// still give an administrator the usable invite link if SMTP is unavailable.
+	InviteUser(ctx context.Context, email, role string) (model.User, string, bool, string, error)
 	SetPassword(ctx context.Context, token, password string) error
 	ListUsers(ctx context.Context) ([]model.User, error)
 	DeleteUser(ctx context.Context, id string) error
@@ -61,18 +64,23 @@ type userService struct {
 	repo            repository.UserRepository
 	resetRepo       repository.PasswordResetRepository
 	settingsService SettingsService
+	notifications   repository.NotificationRepository
 	rateLimiter     *rateLimiter
 	frontendURL     string
 }
 
-func NewUserService(repo repository.UserRepository, resetRepo repository.PasswordResetRepository, settingsService SettingsService, frontendURL string) UserService {
-	return &userService{
+func NewUserService(repo repository.UserRepository, resetRepo repository.PasswordResetRepository, settingsService SettingsService, frontendURL string, notificationRepos ...repository.NotificationRepository) UserService {
+	service := &userService{
 		repo:            repo,
 		resetRepo:       resetRepo,
 		settingsService: settingsService,
 		rateLimiter:     newRateLimiter(),
 		frontendURL:     frontendURL,
 	}
+	if len(notificationRepos) > 0 {
+		service.notifications = notificationRepos[0]
+	}
+	return service
 }
 
 // -------------------------------------------------------------------------
@@ -109,22 +117,25 @@ func (s *userService) Authenticate(ctx context.Context, email, password string) 
 // InviteUser
 // -------------------------------------------------------------------------
 
-func (s *userService) InviteUser(ctx context.Context, email, role string) (model.User, string, error) {
+func (s *userService) InviteUser(ctx context.Context, email, role string) (model.User, string, bool, string, error) {
 	trimmedEmail := strings.TrimSpace(email)
 	if trimmedEmail == "" {
-		return model.User{}, "", utils.ValidationError("email", "Email address is required")
+		return model.User{}, "", false, "", utils.ValidationError("email", "Email address is required")
 	}
 
 	// Validate role
 	role = strings.ToUpper(strings.TrimSpace(role))
-	if role != "SUPER_ADMIN" && role != "ADMIN" && role != "MANAGER" && role != "EMPLOYEE" {
-		return model.User{}, "", utils.ValidationError("role", "Invalid role selected")
+	if role == "SUPER_ADMIN" {
+		return model.User{}, "", false, "", utils.ValidationError("role", "Only the configured project owner can be a super administrator")
+	}
+	if role != "ADMIN" && role != "MANAGER" && role != "EMPLOYEE" {
+		return model.User{}, "", false, "", utils.ValidationError("role", "Invalid role selected")
 	}
 
 	// Generate invite token
 	b := make([]byte, 16)
 	if _, err := rand.Read(b); err != nil {
-		return model.User{}, "", fmt.Errorf("generate random token: %w", err)
+		return model.User{}, "", false, "", fmt.Errorf("generate random token: %w", err)
 	}
 	token := hex.EncodeToString(b)
 	expiresAt := time.Now().Add(24 * time.Hour)
@@ -132,7 +143,7 @@ func (s *userService) InviteUser(ctx context.Context, email, role string) (model
 	// Save to DB
 	u, err := s.repo.CreateInvite(ctx, trimmedEmail, role, token, expiresAt)
 	if err != nil {
-		return model.User{}, "", err
+		return model.User{}, "", false, "", err
 	}
 
 	// Construct invite link dynamically
@@ -150,14 +161,24 @@ func (s *userService) InviteUser(ctx context.Context, email, role string) (model
 	log.Printf("🔗 INVITE LINK: %s", inviteLink)
 	log.Printf("====================================================")
 
-	// Send email notification if SMTP is configured
+	// Invitation delivery is intentionally independent of EmailNotificationsEnabled.
+	// That setting controls monitor alerts, not transactional account invitations.
 	globalSettings, err := s.settingsService.GetNotificationSettings(ctx)
-	if err == nil && globalSettings.EmailNotificationsEnabled && globalSettings.SMTPHost != "" {
-		subject := "✉️ WebSage: Invitation to Join Dashboard"
-		body := fmt.Sprintf(`
+	if err != nil {
+		log.Printf("Unable to load SMTP settings for invitation to %s: %v", trimmedEmail, err)
+		s.recordInviteDelivery(ctx, trimmedEmail, "", "", "FAILED", "Unable to load SMTP settings")
+		return u, inviteLink, false, "Unable to load SMTP settings. Copy the invitation link and configure SMTP before sending another invite.", nil
+	}
+	if strings.TrimSpace(globalSettings.SMTPHost) == "" || strings.TrimSpace(globalSettings.SMTPFromEmail) == "" {
+		s.recordInviteDelivery(ctx, trimmedEmail, "", "", "FAILED", "SMTP is not configured")
+		return u, inviteLink, false, "SMTP is not configured. Copy the invitation link, or configure the SMTP host and From email to send invitations automatically.", nil
+	}
+
+	subject := "✉️ Website Monitoring: Invitation to Join Dashboard"
+	body := fmt.Sprintf(`
 			<div style="font-family: sans-serif; padding: 20px; max-width: 600px; border: 1px solid #e2e8f0; border-radius: 8px;">
-				<h2 style="color: #6366f1; margin-top: 0;">Welcome to WebSage</h2>
-				<p>You have been invited to join the WebSage monitoring portal as an <strong>%s</strong>.</p>
+				<h2 style="color: #6366f1; margin-top: 0;">Welcome to Website Monitoring</h2>
+				<p>You have been invited to join the Website Monitoring portal as an <strong>%s</strong>.</p>
 				<p>Please click the button below to set up your password and activate your account:</p>
 				<p style="margin: 24px 0;">
 					<a href="%s" style="background-color: #6366f1; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Set Password &amp; Join</a>
@@ -168,10 +189,23 @@ func (s *userService) InviteUser(ctx context.Context, email, role string) (model
 			</div>
 		`, role, inviteLink, inviteLink)
 
-		_ = SendSMTP(globalSettings, trimmedEmail, subject, body)
+	if err := SendSMTP(globalSettings, trimmedEmail, subject, body); err != nil {
+		log.Printf("Invitation email delivery failed for %s: %v", trimmedEmail, err)
+		s.recordInviteDelivery(ctx, trimmedEmail, subject, body, "FAILED", err.Error())
+		return u, inviteLink, false, "The invitation was created, but the email could not be delivered. Check the SMTP settings and send the copied link manually.", nil
 	}
+	s.recordInviteDelivery(ctx, trimmedEmail, subject, body, "SENT", "")
 
-	return u, inviteLink, nil
+	return u, inviteLink, true, "", nil
+}
+
+func (s *userService) recordInviteDelivery(ctx context.Context, recipient, subject, body, status, errorMessage string) {
+	if s.notifications == nil {
+		return
+	}
+	if err := s.notifications.RecordDelivery(ctx, recipient, "INVITATION", subject, body, status, errorMessage); err != nil {
+		log.Printf("Could not record invitation delivery for %s: %v", recipient, err)
+	}
 }
 
 // -------------------------------------------------------------------------
@@ -270,7 +304,7 @@ func (s *userService) ForgotPassword(ctx context.Context, email, ip, userAgent s
 	// Send email if SMTP is configured
 	globalSettings, err2 := s.settingsService.GetNotificationSettings(ctx)
 	if err2 == nil && globalSettings.EmailNotificationsEnabled && globalSettings.SMTPHost != "" {
-		subject := "Reset your WebSage password"
+		subject := "Reset your Website Monitoring password"
 		body := buildResetEmailBody(u.Email, resetLink, ip, userAgent)
 		if smtpErr := SendSMTP(globalSettings, u.Email, subject, body); smtpErr != nil {
 			log.Printf("⚠️  forgot-password: SMTP error: %v", smtpErr)
@@ -358,7 +392,7 @@ func (s *userService) ResetPassword(ctx context.Context, rawToken, newPassword, 
 	// Send confirmation email
 	globalSettings, err2 := s.settingsService.GetNotificationSettings(ctx)
 	if err2 == nil && globalSettings.EmailNotificationsEnabled && globalSettings.SMTPHost != "" {
-		subject := "Password Changed Successfully — WebSage"
+		subject := "Password Changed Successfully — Website Monitoring"
 		body := buildPasswordChangedEmailBody(u.Email, ip, userAgent)
 		_ = SendSMTP(globalSettings, u.Email, subject, body)
 	}
@@ -397,7 +431,7 @@ func buildResetEmailBody(email, resetLink, ip, userAgent string) string {
     <div style="padding:32px;">
       <p style="color:#a1a1aa;font-size:15px;line-height:1.6;margin:0 0 24px;">
         Hi <strong style="color:#f4f4f5;">%s</strong>,<br/><br/>
-        We received a request to reset your WebSage password. This link expires in <strong style="color:#22d3ee;">15 minutes</strong>.
+        We received a request to reset your Website Monitoring password. This link expires in <strong style="color:#22d3ee;">15 minutes</strong>.
       </p>
       <div style="text-align:center;margin:32px 0;">
         <a href="%s" style="display:inline-block;background:linear-gradient(135deg,#0d9488,#0891b2);color:white;text-decoration:none;padding:14px 36px;border-radius:10px;font-weight:700;font-size:15px;">
@@ -414,7 +448,7 @@ func buildResetEmailBody(email, resetLink, ip, userAgent string) string {
       </p>
     </div>
     <div style="border-top:1px solid rgba(255,255,255,0.06);padding:20px 32px;text-align:center;">
-      <p style="color:#3f3f46;font-size:11px;margin:0;">© WebSage — Growth Natives Internal Systems</p>
+      <p style="color:#3f3f46;font-size:11px;margin:0;">© Website Monitoring</p>
     </div>
   </div>
 </div>`, email, resetLink, ip, userAgent)
@@ -430,7 +464,7 @@ func buildPasswordChangedEmailBody(email, ip, userAgent string) string {
     <div style="padding:32px;">
       <p style="color:#a1a1aa;font-size:15px;line-height:1.6;margin:0 0 24px;">
         Hi <strong style="color:#f4f4f5;">%s</strong>,<br/><br/>
-        Your WebSage password has been changed successfully.
+        Your Website Monitoring password has been changed successfully.
       </p>
       <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:16px;margin-top:16px;">
         <p style="color:#71717a;font-size:12px;margin:0 0 8px;"><strong style="color:#a1a1aa;">Change details:</strong></p>
@@ -445,7 +479,7 @@ func buildPasswordChangedEmailBody(email, ip, userAgent string) string {
       </div>
     </div>
     <div style="border-top:1px solid rgba(255,255,255,0.06);padding:20px 32px;text-align:center;">
-      <p style="color:#3f3f46;font-size:11px;margin:0;">© WebSage — Growth Natives Internal Systems</p>
+      <p style="color:#3f3f46;font-size:11px;margin:0;">© Website Monitoring</p>
     </div>
   </div>
 </div>`, email, time.Now().UTC().Format(time.RFC1123), ip, userAgent)

@@ -36,6 +36,7 @@ export function UserManagementPanel() {
   const [inviting, setInviting] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+  const [inviteDeliveryError, setInviteDeliveryError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   // Delete states
@@ -66,6 +67,7 @@ export function UserManagementPanel() {
     try {
       const response = await inviteUser({ email: inviteEmail, role: inviteRole });
       setGeneratedLink(response.invite_link);
+      setInviteDeliveryError(response.email_sent ? null : response.email_error || 'The invitation was created, but the email was not delivered.');
       setInviteEmail('');
       setInviteRole('EMPLOYEE');
       fetchUsers();
@@ -104,7 +106,7 @@ export function UserManagementPanel() {
           <h2 className="text-base font-semibold">User Administration</h2>
           <p className="mt-1 text-sm text-muted-foreground">Manage organizational access, roles, and pending invitations.</p>
         </div>
-        <Button onClick={() => { setGeneratedLink(null); setInviteError(null); setInviteOpen(true); }} className="sm:self-start">
+        <Button onClick={() => { setGeneratedLink(null); setInviteError(null); setInviteDeliveryError(null); setInviteOpen(true); }} className="sm:self-start">
           <Plus className="size-4 mr-2" />
           Invite User
         </Button>
@@ -196,11 +198,17 @@ export function UserManagementPanel() {
                 <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                   <ShieldCheck className="size-6" />
                 </div>
-                <DialogTitle className="text-center">Invitation Generated!</DialogTitle>
+                <DialogTitle className="text-center">{inviteDeliveryError ? 'Invitation Created' : 'Invitation Sent!'}</DialogTitle>
               </DialogHeader>
-              <p className="text-sm text-center text-muted-foreground">
-                Copy the invitation link below. You can send this link directly to the user so they can set up their password.
-              </p>
+              {inviteDeliveryError ? (
+                <p className="rounded-md border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+                  {inviteDeliveryError}
+                </p>
+              ) : (
+                <p className="text-sm text-center text-muted-foreground">
+                  The invitation email has been sent. The link below is available as a backup.
+                </p>
+              )}
               <div className="relative flex items-center bg-black/40 border border-border/70 rounded-lg p-2 gap-2 mt-2">
                 <input
                   type="text"

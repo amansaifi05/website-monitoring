@@ -1,11 +1,30 @@
-import { Signal } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, Copy, Globe2, RefreshCw, Save, Signal, XCircle } from 'lucide-react';
+import { listMonitors } from '@/services/websiteApi';
+import type { Monitor } from '@/types/monitor';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+
+type Config = { name: string; slug: string; selected: string[]; showUptime: boolean; showResponseTime: boolean };
+const storageKey = 'websage-status-page';
+const defaults: Config = { name: 'Website Monitoring Service Status', slug: 'status', selected: [], showUptime: true, showResponseTime: true };
 
 export default function StatusPagesPage() {
-  return (
-    <div className="flex min-h-[400px] flex-col items-center justify-center rounded-lg border border-dashed border-border/60 bg-card/20 p-8 text-center backdrop-blur-md">
-      <Signal className="size-10 text-muted-foreground mb-4" />
-      <h3 className="text-lg font-semibold">Status Pages</h3>
-      <p className="text-sm text-muted-foreground mt-1">This section is currently under construction.</p>
-    </div>
-  );
+  const [monitors, setMonitors] = useState<Monitor[]>([]);
+  const [config, setConfig] = useState<Config>(() => { try { return { ...defaults, ...JSON.parse(localStorage.getItem(storageKey) || '{}') }; } catch { return defaults; } });
+  const [loading, setLoading] = useState(true); const [saved, setSaved] = useState(false);
+  const load = async () => { setLoading(true); try { setMonitors(await listMonitors()); } finally { setLoading(false); } };
+  useEffect(() => { load(); }, []);
+  const visible = useMemo(() => monitors.filter(m => config.selected.length === 0 || config.selected.includes(m.id)), [monitors, config.selected]);
+  const operational = visible.every(m => m.current_status !== 'DOWN');
+  const pageUrl = `${window.location.origin}/status/${config.slug || 'status'}`;
+  const toggle = (id: string) => setConfig(c => ({ ...c, selected: c.selected.includes(id) ? c.selected.filter(x => x !== id) : [...c.selected, id] }));
+  const flash = () => { setSaved(true); setTimeout(() => setSaved(false), 1800); };
+  const save = () => { localStorage.setItem(storageKey, JSON.stringify(config)); flash(); };
+  const copy = async () => { await navigator.clipboard.writeText(pageUrl); flash(); };
+  return <div className="mx-auto max-w-7xl space-y-6 p-6">
+    <header className="flex flex-col gap-3 border-b border-border/40 pb-5 sm:flex-row sm:items-center sm:justify-between"><div><div className="flex items-center gap-2"><Signal className="size-6 text-primary" /><h1 className="text-2xl font-bold">Status Pages</h1></div><p className="mt-1 text-sm text-muted-foreground">Publish a clear, customer-friendly view of your service health.</p></div><div className="flex gap-2"><Button variant="outline" onClick={load} disabled={loading}><RefreshCw className={`mr-2 size-4 ${loading ? 'animate-spin' : ''}`} />Refresh</Button><Button onClick={save}><Save className="mr-2 size-4" />{saved ? 'Saved' : 'Save page'}</Button></div></header>
+    <div className="grid gap-6 lg:grid-cols-[0.9fr_1.1fr]"><section className="space-y-4 rounded-2xl border border-border/50 bg-card/50 p-5"><h2 className="font-semibold">Page settings</h2><label className="block text-sm font-medium">Page title<Input className="mt-1.5" value={config.name} onChange={e => setConfig(c => ({ ...c, name: e.target.value }))} /></label><label className="block text-sm font-medium">Public slug<Input className="mt-1.5" value={config.slug} onChange={e => setConfig(c => ({ ...c, slug: e.target.value.replace(/[^a-z0-9-]/gi, '-').toLowerCase() }))} /></label><div className="rounded-xl border border-border/50 bg-background/40 p-3"><p className="text-xs font-semibold text-muted-foreground">PUBLIC LINK</p><div className="mt-1 flex gap-2"><code className="min-w-0 flex-1 truncate text-sm">{pageUrl}</code><Button variant="ghost" size="icon" onClick={copy}><Copy className="size-4" /></Button></div><p className="mt-2 text-xs text-muted-foreground">This dashboard preview is saved locally. A public API route can be connected next.</p></div><div><p className="mb-2 text-sm font-medium">Components to show</p>{loading ? <p className="text-sm text-muted-foreground">Loading monitors…</p> : monitors.length === 0 ? <p className="text-sm text-muted-foreground">Create a monitor to add a component.</p> : <div className="space-y-2">{monitors.map(m => <label key={m.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-border/40 p-3 text-sm"><input type="checkbox" checked={config.selected.length === 0 || config.selected.includes(m.id)} onChange={() => toggle(m.id)} /><span className="min-w-0 flex-1 truncate">{m.name}</span><span className="text-xs text-muted-foreground">{m.uptime_percentage.toFixed(2)}%</span></label>)}</div>}</div><div className="flex flex-wrap gap-4 text-sm"><label className="flex items-center gap-2"><input type="checkbox" checked={config.showUptime} onChange={e => setConfig(c => ({ ...c, showUptime: e.target.checked }))} />Show uptime</label><label className="flex items-center gap-2"><input type="checkbox" checked={config.showResponseTime} onChange={e => setConfig(c => ({ ...c, showResponseTime: e.target.checked }))} />Show response time</label></div></section>
+      <section className="overflow-hidden rounded-2xl border border-border/50 bg-card shadow-sm"><div className={`p-5 text-center text-sm font-semibold ${operational ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-destructive/15 text-destructive'}`}>{operational ? 'All systems operational' : 'Some systems are experiencing an outage'}</div><div className="p-6"><div className="mb-6 flex items-start justify-between"><div><div className="flex items-center gap-2"><Globe2 className="size-5 text-primary" /><h2 className="text-xl font-bold">{config.name || 'Status page'}</h2></div><p className="mt-1 text-sm text-muted-foreground">Live service availability</p></div></div><div className="space-y-3">{visible.map(m => { const up = m.current_status !== 'DOWN'; return <div key={m.id} className="rounded-xl border border-border/50 p-4"><div className="flex items-center gap-3">{up ? <CheckCircle2 className="size-5 text-emerald-500" /> : <XCircle className="size-5 text-destructive" />}<div className="min-w-0 flex-1"><p className="truncate font-semibold">{m.name}</p><p className="text-xs text-muted-foreground">{up ? 'Operational' : 'Major outage'}</p></div>{config.showResponseTime && <span className="text-sm text-muted-foreground">{m.response_time_ms ?? '—'} ms</span>}</div>{config.showUptime && <div className="mt-3"><div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-emerald-500" style={{ width: `${Math.max(0, Math.min(100, m.uptime_percentage))}%` }} /></div><p className="mt-1 text-right text-xs text-muted-foreground">{m.uptime_percentage.toFixed(2)}% uptime</p></div>}</div>; })}{!loading && visible.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No components selected.</p>}</div></div></section></div>
+  </div>;
 }

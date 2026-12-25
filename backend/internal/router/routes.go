@@ -17,6 +17,7 @@ func New(
 	notificationController controller.NotificationController,
 	authController *controller.AuthController,
 	userController *controller.UserController,
+	incidentController *controller.IncidentController,
 	db *pgxpool.Pool,
 ) *gin.Engine {
 	engine := gin.New()
@@ -36,7 +37,7 @@ func New(
 
 		// Protected routes
 		protected := v1.Group("")
-		protected.Use(middleware.Auth())
+		protected.Use(middleware.Auth(db))
 		{
 			protected.GET("/auth/me", authController.Me)
 			protected.POST("/auth/logout", authController.Logout)
@@ -49,6 +50,7 @@ func New(
 			protected.DELETE("/monitors/:id", monitorController.Delete)
 			protected.GET("/dashboard/stats", monitorController.Stats)
 			protected.GET("/activity", monitorController.Activity)
+			protected.GET("/incidents", incidentController.List)
 			protected.GET("/settings", settingsController.Get)
 			protected.PUT("/settings", settingsController.Update)
 

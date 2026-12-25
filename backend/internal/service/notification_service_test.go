@@ -80,21 +80,25 @@ func (m *mockRecipientRepository) Delete(ctx context.Context, id string) error {
 
 // Mock NotificationRepository
 type mockNotificationRepository struct {
-	queued                 []model.EmailHistoryItem
-	slowNotifCount         int
-	sslNotifCount          int
-	lastSentTime           *time.Time
+	queued         []model.EmailHistoryItem
+	slowNotifCount int
+	sslNotifCount  int
+	lastSentTime   *time.Time
 }
 
 func (m *mockNotificationRepository) QueueNotification(ctx context.Context, monitorID string, incidentID *string, recipient string, emailType string, subject string, body string) error {
 	m.queued = append(m.queued, model.EmailHistoryItem{
-		MonitorID:   monitorID,
-		Recipient:   recipient,
-		EmailType:   emailType,
-		Subject:     subject,
-		Body:        body,
-		CreatedAt:   time.Now(),
+		MonitorID: monitorID,
+		Recipient: recipient,
+		EmailType: emailType,
+		Subject:   subject,
+		Body:      body,
+		CreatedAt: time.Now(),
 	})
+	return nil
+}
+func (m *mockNotificationRepository) RecordDelivery(ctx context.Context, recipient string, emailType string, subject string, body string, status string, errorMessage string) error {
+	m.queued = append(m.queued, model.EmailHistoryItem{Recipient: recipient, EmailType: emailType, Status: status, ErrorMessage: errorMessage, Subject: subject, Body: body, CreatedAt: time.Now()})
 	return nil
 }
 func (m *mockNotificationRepository) GetPendingNotifications(ctx context.Context, limit int) ([]model.EmailHistoryItem, error) {
@@ -121,13 +125,13 @@ func (m *mockNotificationRepository) HasDNSWarningNotificationInLast24Hours(ctx 
 
 // Mock MonitorRepository
 type mockMonitorRepository struct {
-	monitors            map[string]model.Monitor
-	lastStatuses        []string
-	lastSentAt          *time.Time
-	lastType            *string
-	nextReminderAt      *time.Time
-	reminderInterval    int
-	lastRecoveryAt      *time.Time
+	monitors         map[string]model.Monitor
+	lastStatuses     []string
+	lastSentAt       *time.Time
+	lastType         *string
+	nextReminderAt   *time.Time
+	reminderInterval int
+	lastRecoveryAt   *time.Time
 }
 
 func (m *mockMonitorRepository) Create(ctx context.Context, monitor model.Monitor) (model.Monitor, error) {
@@ -150,7 +154,7 @@ func (m *mockMonitorRepository) GetDueMonitors(ctx context.Context, limit int) (
 }
 func (m *mockMonitorRepository) RecordCheck(ctx context.Context, monitorID string, h model.HealthResult, checkedAt time.Time, intervalSeconds int) (model.Monitor, error) {
 	mon := m.monitors[monitorID]
-	
+
 	// Implement state count changes
 	if mon.CurrentStatus == "PENDING" {
 		mon.CurrentStatus = h.OverallStatus
@@ -177,7 +181,7 @@ func (m *mockMonitorRepository) RecordCheck(ctx context.Context, monitorID strin
 			mon.LastStateChangeAt = &checkedAt
 		}
 	}
-	
+
 	m.monitors[monitorID] = mon
 	return mon, nil
 }
@@ -196,7 +200,7 @@ func (m *mockMonitorRepository) UpdateNotificationStatus(ctx context.Context, id
 	m.nextReminderAt = nextReminderAt
 	m.reminderInterval = reminderInterval
 	m.lastRecoveryAt = lastRecoveryAt
-	
+
 	mon := m.monitors[id]
 	mon.LastNotificationSentAt = lastSentAt
 	mon.LastNotificationType = lastType
@@ -219,19 +223,19 @@ func TestEvaluateCheck_ConsecutiveChecksAndCooldown(t *testing.T) {
 
 	// Initial monitor setups
 	mon := model.Monitor{
-		ID:                    "mon-1",
-		Name:                  "Test Monitor",
-		URL:                   "https://example.com",
-		Enabled:               true,
-		EnableAlerts:          true,
-		AlertEmail:            "owner@example.com",
-		CurrentStatus:         "UP",
-		ConsecutiveFailures:   0,
-		ConsecutiveSuccesses:  0,
+		ID:                       "mon-1",
+		Name:                     "Test Monitor",
+		URL:                      "https://example.com",
+		Enabled:                  true,
+		EnableAlerts:             true,
+		AlertEmail:               "owner@example.com",
+		CurrentStatus:            "UP",
+		ConsecutiveFailures:      0,
+		ConsecutiveSuccesses:     0,
 		NotificationCooldownMins: 30,
-		ReminderIntervalMins:  30,
-		AlertLevel:            "HIGH",
-		RecoveryNotification:  true,
+		ReminderIntervalMins:     30,
+		AlertLevel:               "HIGH",
+		RecoveryNotification:     true,
 	}
 
 	settings := model.NotificationSettings{
@@ -310,19 +314,19 @@ func TestEvaluateCheck_EscalationAndReminders(t *testing.T) {
 
 	// Initial monitor setups (DOWN, initial alert already sent)
 	mon := model.Monitor{
-		ID:                    "mon-2",
-		Name:                  "Test Esc Monitor",
-		URL:                   "https://example.com",
-		Enabled:               true,
-		EnableAlerts:          true,
-		AlertEmail:            "owner@example.com",
-		CurrentStatus:         "DOWN",
-		ConsecutiveFailures:   3,
+		ID:                       "mon-2",
+		Name:                     "Test Esc Monitor",
+		URL:                      "https://example.com",
+		Enabled:                  true,
+		EnableAlerts:             true,
+		AlertEmail:               "owner@example.com",
+		CurrentStatus:            "DOWN",
+		ConsecutiveFailures:      3,
 		NotificationCooldownMins: 30,
-		ReminderIntervalMins:  30,
-		AlertLevel:            "CRITICAL",
-		RecoveryNotification:  true,
-		LastNotificationType:  pointer("DOWN"),
+		ReminderIntervalMins:     30,
+		AlertLevel:               "CRITICAL",
+		RecoveryNotification:     true,
+		LastNotificationType:     pointer("DOWN"),
 	}
 
 	now := time.Now().UTC()
@@ -473,20 +477,20 @@ func TestEvaluateCheck_PresetEscalation(t *testing.T) {
 
 	// Initial monitor setups (DOWN, initial alert already sent, critical preset)
 	mon := model.Monitor{
-		ID:                    "mon-critical-esc",
-		Name:                  "Test Critical Esc Monitor",
-		URL:                   "https://critical.example.com",
-		Enabled:               true,
-		EnableAlerts:          true,
-		AlertEmail:            "owner@example.com",
-		CurrentStatus:         "DOWN",
-		ConsecutiveFailures:   3,
+		ID:                       "mon-critical-esc",
+		Name:                     "Test Critical Esc Monitor",
+		URL:                      "https://critical.example.com",
+		Enabled:                  true,
+		EnableAlerts:             true,
+		AlertEmail:               "owner@example.com",
+		CurrentStatus:            "DOWN",
+		ConsecutiveFailures:      3,
 		NotificationCooldownMins: 5,
-		ReminderIntervalMins:  5,
-		AlertLevel:            "HIGH",
-		AlertPreset:           "critical", // Critical preset!
-		RecoveryNotification:  true,
-		LastNotificationType:  pointer("DOWN"),
+		ReminderIntervalMins:     5,
+		AlertLevel:               "HIGH",
+		AlertPreset:              "critical", // Critical preset!
+		RecoveryNotification:     true,
+		LastNotificationType:     pointer("DOWN"),
 	}
 
 	now := time.Now().UTC()

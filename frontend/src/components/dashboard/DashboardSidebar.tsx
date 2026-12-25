@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import {
   AlertDialog,
@@ -58,9 +59,19 @@ export function DashboardSidebar({
   onToggleCollapse,
 }: DashboardSidebarProps) {
   const { logout, user } = useAuth();
+  const navigate = useNavigate();
   const [showLogoutAlert, setShowLogoutAlert] = useState(false);
 
-  const initial = user?.email?.charAt(0)?.toUpperCase() ?? '?';
+  const handleLogout = async () => {
+    setShowLogoutAlert(false);
+    await logout();
+    // Navigate explicitly rather than relying only on the protected-route
+    // re-render, so logout remains reliable in every sidebar layout.
+    navigate('/login', { replace: true });
+  };
+
+  const username = user?.email?.split('@')[0] || 'User';
+  const initial = username.charAt(0).toUpperCase();
   const roleLabel = user?.role?.replace('_', ' ') ?? '';
 
   return (
@@ -82,31 +93,32 @@ export function DashboardSidebar({
 
         {/* Brand Logo & Title */}
         <div className={`mb-5 flex items-center gap-3 px-2 transition-all duration-300 ${isCollapsed ? 'lg:justify-center lg:px-0' : ''}`}>
-          <img src="/logo.png" alt="WebSage Logo" className="size-9 object-contain shrink-0" />
+          <img src="/logo.png" alt="Website Monitoring logo" className="size-9 object-contain shrink-0" />
           <div className={`transition-all duration-300 origin-left ${isCollapsed ? 'lg:w-0 lg:opacity-0 lg:scale-75 lg:pointer-events-none' : 'w-auto opacity-100 scale-100'}`}>
-            <p className="text-sm font-semibold leading-tight whitespace-nowrap">WebSage</p>
+            <p className="text-sm font-semibold leading-tight whitespace-nowrap">Website Monitoring</p>
             <p className="text-xs text-muted-foreground whitespace-nowrap">Monitoring</p>
           </div>
         </div>
 
         {/* Profile Card / Avatar */}
-        <div className={`mb-5 flex items-center border transition-all duration-300 ${
+        <div className={`mb-5 flex w-full max-w-full items-center overflow-hidden border transition-all duration-300 ${
           isCollapsed
             ? 'lg:flex-col lg:rounded-full lg:p-2 lg:bg-transparent lg:border-transparent lg:gap-3 lg:justify-center lg:items-center'
             : 'rounded-lg border-border/60 bg-card/50 px-3 py-2.5 justify-between gap-3'
         }`}>
-          <div className={`flex items-center gap-3 min-w-0 transition-all duration-300 ${isCollapsed ? 'lg:flex-col lg:gap-2' : ''}`}>
+          <div className={`flex min-w-0 flex-1 items-center gap-3 transition-all duration-300 ${isCollapsed ? 'lg:flex-col lg:gap-2' : ''}`}>
             <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary font-bold text-sm border border-primary/25">
               {initial}
             </div>
 
-            <div className={`transition-all duration-300 origin-left ${
+            <div className={`min-w-0 flex-1 overflow-hidden transition-all duration-300 origin-left ${
               isCollapsed
                 ? 'lg:w-0 lg:h-0 lg:opacity-0 lg:scale-75 lg:pointer-events-none'
                 : 'w-auto opacity-100 scale-100'
             }`}>
-              <p className="truncate text-sm font-medium leading-tight">{user?.email ?? '—'}</p>
-              <span className={`mt-0.5 inline-block rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${roleBadgeColors[user?.role ?? ''] ?? 'bg-muted text-muted-foreground border-border'}`}>
+              <p className="truncate text-sm font-semibold leading-tight" title={username}>{username}</p>
+              <p className="mt-0.5 truncate text-[11px] leading-tight text-muted-foreground" title={user?.email ?? ''}>{user?.email ?? '—'}</p>
+              <span className={`mt-1 inline-flex max-w-full truncate rounded-md border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${roleBadgeColors[user?.role ?? ''] ?? 'bg-muted text-muted-foreground border-border'}`}>
                 {roleLabel}
               </span>
             </div>
@@ -114,7 +126,7 @@ export function DashboardSidebar({
 
           <button
             onClick={() => setShowLogoutAlert(true)}
-            className={`flex size-8 shrink-0 items-center justify-center rounded-md text-destructive hover:bg-destructive/10 transition-all duration-300 ${
+            className={`flex size-8 shrink-0 items-center justify-center self-center rounded-md text-destructive hover:bg-destructive/10 transition-all duration-300 ${
               isCollapsed ? 'lg:mt-1 lg:size-7' : ''
             }`}
             type="button"
@@ -196,14 +208,14 @@ export function DashboardSidebar({
           <AlertDialogHeader>
             <AlertDialogTitle className="text-base font-semibold">Confirm Logout</AlertDialogTitle>
             <AlertDialogDescription className="text-xs text-muted-foreground mt-2">
-              Are you sure you want to log out of your WebSage account?
+              Are you sure you want to log out of your Website Monitoring account?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-4 flex gap-2">
             <AlertDialogCancel className="h-8 text-xs rounded-md">Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="h-8 text-xs rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 animate-none"
-              onClick={logout}
+              onClick={() => void handleLogout()}
             >
               Logout
             </AlertDialogAction>

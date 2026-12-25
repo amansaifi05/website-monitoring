@@ -1,11 +1,28 @@
-import { ShieldAlert } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Bell, CheckCircle2, Clock3, RefreshCw, Search, ShieldAlert } from 'lucide-react';
+import { format, formatDistanceStrict } from 'date-fns';
+import { listIncidents } from '@/services/websiteApi';
+import type { Incident } from '@/types/monitor';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 export default function IncidentsPage() {
-  return (
-    <div className="flex min-h-[400px] flex-col items-center justify-center rounded-lg border border-dashed border-border/60 bg-card/20 p-8 text-center backdrop-blur-md">
-      <ShieldAlert className="size-10 text-muted-foreground mb-4" />
-      <h3 className="text-lg font-semibold">Incidents Log</h3>
-      <p className="text-sm text-muted-foreground mt-1">This section is currently under construction.</p>
-    </div>
-  );
+  const [items, setItems] = useState<Incident[]>([]); const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<'ALL' | 'OPEN' | 'RESOLVED'>('ALL'); const [query, setQuery] = useState(''); const [selected, setSelected] = useState<Incident | null>(null);
+  const load = async () => { setLoading(true); try { setItems(await listIncidents(filter === 'ALL' ? undefined : filter)); } finally { setLoading(false); } };
+  useEffect(() => { load(); }, [filter]);
+  const visible = useMemo(() => items.filter(i => `${i.monitor_name} ${i.url} ${i.error_message}`.toLowerCase().includes(query.toLowerCase())), [items, query]);
+  const duration = (i: Incident) => formatDistanceStrict(new Date(i.started_at), i.resolved_at ? new Date(i.resolved_at) : new Date());
+  const summary: Array<{ Icon: typeof AlertTriangle; label: string; value: number; color: string }> = [
+    { Icon: AlertTriangle, label: 'Open', value: items.filter(i => i.status === 'OPEN').length, color: 'text-destructive' },
+    { Icon: CheckCircle2, label: 'Resolved', value: items.filter(i => i.status === 'RESOLVED').length, color: 'text-emerald-500' },
+    { Icon: Clock3, label: 'Total', value: items.length, color: 'text-primary' },
+  ];
+  return <div className="mx-auto max-w-7xl space-y-6 p-6">
+    <header className="flex flex-col gap-3 border-b border-border/40 pb-5 sm:flex-row sm:items-center sm:justify-between"><div><div className="flex items-center gap-2"><ShieldAlert className="size-6 text-primary"/><h1 className="text-2xl font-bold">Incidents Log</h1></div><p className="mt-1 text-sm text-muted-foreground">Failures, recovery, alert delivery, and impact duration.</p></div><Button variant="outline" onClick={load} disabled={loading}><RefreshCw className={`mr-2 size-4 ${loading ? 'animate-spin' : ''}`}/>Refresh</Button></header>
+    <div className="grid gap-4 sm:grid-cols-3">{summary.map(({ Icon, label, value, color }) => <div key={label} className="rounded-2xl border border-border/50 bg-card/50 p-4"><div className="flex justify-between text-xs font-semibold uppercase text-muted-foreground">{label}<Icon className={`size-5 ${color}`}/></div><p className="mt-2 text-2xl font-bold">{value}</p></div>)}</div>
+    <div className="flex flex-col gap-3 sm:flex-row sm:justify-between"><div className="relative w-full max-w-md"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"/><Input value={query} onChange={e => setQuery(e.target.value)} className="pl-9" placeholder="Search monitor, URL, or error…"/></div><div className="flex rounded-xl border border-border/60 bg-card p-1">{(['ALL', 'OPEN', 'RESOLVED'] as const).map(x => <button key={x} onClick={() => setFilter(x)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${filter === x ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>{x}</button>)}</div></div>
+    <div className="grid gap-6 lg:grid-cols-[1.25fr_.75fr]"><section className="space-y-3">{loading ? <div className="rounded-2xl border border-border/50 p-10 text-center text-sm text-muted-foreground">Loading incidents…</div> : visible.length === 0 ? <div className="rounded-2xl border border-dashed border-border/60 p-10 text-center text-sm text-muted-foreground">No incidents match the current filters.</div> : visible.map(i => { const open = i.status === 'OPEN'; return <button key={i.id} onClick={() => setSelected(i)} className={`block w-full rounded-2xl border p-4 text-left ${selected?.id === i.id ? 'border-primary bg-primary/5' : 'border-border/50 bg-card/50'}`}><div className="flex gap-3">{open ? <AlertTriangle className="size-5 text-destructive"/> : <CheckCircle2 className="size-5 text-emerald-500"/>}<div className="min-w-0 flex-1"><div className="flex justify-between gap-2"><p className="truncate font-semibold">{i.monitor_name}</p><b className={open ? 'text-destructive' : 'text-emerald-500'}>{i.status}</b></div><p className="mt-1 truncate text-xs text-muted-foreground">{i.url}</p><p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{i.error_message || 'No diagnostic message recorded.'}</p><div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground"><span>Started {format(new Date(i.started_at), 'MMM d, HH:mm')}</span><span>Duration {duration(i)}</span><span className="flex gap-1"><Bell className="size-3"/>{i.alert_sent ? 'Alert sent' : 'Alert pending'}</span></div></div></div></button>; })}</section>
+      <aside className="rounded-2xl border border-border/50 bg-card/50 p-5">{selected ? <><h2 className="text-lg font-semibold">Incident details</h2><p className="mt-1 text-sm text-muted-foreground">{selected.monitor_name}</p><div className="mt-5 space-y-4 text-sm"><div><p className="text-xs font-semibold uppercase text-muted-foreground">Timeline</p><p className="mt-1">Started: {format(new Date(selected.started_at), 'PPpp')}</p><p className="mt-1">{selected.resolved_at ? `Resolved: ${format(new Date(selected.resolved_at), 'PPpp')}` : 'Recovery has not been detected yet.'}</p><p className="mt-1">Duration: {duration(selected)}</p></div><div><p className="text-xs font-semibold uppercase text-muted-foreground">Failure diagnostic</p><p className="mt-1 rounded-lg bg-muted/50 p-3">{selected.error_message || 'No diagnostic message recorded.'}</p></div><div><p className="text-xs font-semibold uppercase text-muted-foreground">Notification</p><p className="mt-1">{selected.alert_sent ? 'Downtime alert was queued for delivery.' : 'No alert has been sent for this incident.'}</p></div></div></> : <div className="pt-24 text-center text-sm text-muted-foreground">Select an incident to view its timeline and diagnostic details.</div>}</aside></div>
+  </div>;
 }

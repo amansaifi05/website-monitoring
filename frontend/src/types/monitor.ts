@@ -133,6 +133,8 @@ export type PaginatedActivityResponse = {
   total_failures: number;
 };
 
+export type Incident = { id: string; monitor_id: string; monitor_name: string; url: string; status: 'OPEN' | 'RESOLVED'; started_at: string; resolved_at?: string; error_message?: string; alert_sent: boolean };
+
 export type AppSettings = {
   max_concurrent_checks: number;
 };
@@ -149,7 +151,7 @@ export type EmailHistoryItem = {
   monitor_name: string;
   url: string;
   recipient: string;
-  email_type: 'DOWN' | 'RECOVERY';
+  email_type: 'DOWN' | 'RECOVERY' | 'INVITATION' | 'TEST';
   status: 'PENDING' | 'SENT' | 'FAILED';
   retry_count: number;
   error_message?: string;

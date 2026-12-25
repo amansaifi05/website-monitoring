@@ -47,7 +47,7 @@ export default function DashboardPreviewSection() {
               <div className="w-3 h-3 rounded-full bg-yellow-400/80" />
               <div className="w-3 h-3 rounded-full bg-green-400/80" />
             </div>
-            <span className="text-xs font-mono text-muted-foreground">WebSage Dashboard</span>
+            <span className="text-xs font-mono text-muted-foreground">Website Monitoring Dashboard</span>
             <div className="flex items-center gap-2">
               <span className="text-xs font-mono text-green-500">Live</span>
               <div className="status-dot" style={{ width: 8, height: 8 }}>

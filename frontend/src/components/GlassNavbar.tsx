@@ -58,8 +58,8 @@ export default function GlassNavbar() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            <img src="/logo.png" alt="WebSage Logo" className="w-7 h-7 object-contain" />
-            <span className="font-display">WebSage</span>
+            <img src="/logo.png" alt="Website Monitoring logo" className="w-7 h-7 object-contain" />
+            <span className="font-display">Website Monitoring</span>
           </a>
 
           {/* Center Nav Links — Desktop */}

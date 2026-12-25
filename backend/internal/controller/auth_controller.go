@@ -2,22 +2,27 @@ package controller
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"net/http"
+	"time"
 
 	"websage/backend/internal/model"
 	"websage/backend/internal/service"
 	"websage/backend/internal/utils"
 
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type AuthController struct {
 	userService service.UserService
+	db          *pgxpool.Pool
 }
 
-func NewAuthController(userService service.UserService) *AuthController {
-	return &AuthController{userService: userService}
+func NewAuthController(userService service.UserService, db *pgxpool.Pool) *AuthController {
+	return &AuthController{userService: userService, db: db}
 }
 
 // Login handles POST /api/v1/auth/login
@@ -69,6 +74,28 @@ func (ac *AuthController) Me(c *gin.Context) {
 
 // Logout handles POST /api/v1/auth/logout
 func (ac *AuthController) Logout(c *gin.Context) {
+	rawToken, tokenOK := c.Get("rawToken")
+	expiresAt, expiryOK := c.Get("tokenExpiresAt")
+	token, tokenTypeOK := rawToken.(string)
+	expiry, expiryTypeOK := expiresAt.(time.Time)
+	if !tokenOK || !expiryOK || !tokenTypeOK || !expiryTypeOK {
+		utils.JSONError(c, http.StatusUnauthorized, "Invalid session")
+		return
+	}
+
+	tokenHash := sha256.Sum256([]byte(token))
+	if _, err := ac.db.Exec(c.Request.Context(), "DELETE FROM revoked_tokens WHERE expires_at <= NOW()"); err != nil {
+		utils.JSONError(c, http.StatusInternalServerError, "Could not end session")
+		return
+	}
+	if _, err := ac.db.Exec(c.Request.Context(), `
+		INSERT INTO revoked_tokens(token_hash, expires_at)
+		VALUES($1, $2)
+		ON CONFLICT (token_hash) DO NOTHING
+	`, hex.EncodeToString(tokenHash[:]), expiry); err != nil {
+		utils.JSONError(c, http.StatusInternalServerError, "Could not end session")
+		return
+	}
 	c.JSON(http.StatusOK, gin.H{"message": "Logged out successfully"})
 }
 

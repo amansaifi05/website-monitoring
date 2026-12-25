@@ -23,7 +23,10 @@ func Run() {
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	cfg := config.Load()
+	cfg, err := config.Load()
+	if err != nil {
+		log.Fatalf("invalid configuration: %v", err)
+	}
 	utils.SetJWTSecret(cfg.JWTSecret)
 	ctx := context.Background()
 
@@ -43,6 +46,9 @@ func Run() {
 	recipientRepository := repository.NewRecipientRepository(db)
 	notificationRepository := repository.NewNotificationRepository(db)
 	userRepository := repository.NewUserRepository(db)
+	if err := repository.BootstrapSoleSuperAdmin(ctx, db, cfg.InitialAdminEmail, cfg.InitialAdminPassword); err != nil {
+		log.Fatalf("bootstrap initial administrator: %v", err)
+	}
 	passwordResetRepository := repository.NewPasswordResetRepository(db)
 	slowResponseRepository := repository.NewSlowResponseRepository(db)
 
@@ -50,7 +56,7 @@ func Run() {
 	subscriptionService := service.NewNotificationSubscriptionService(monitorRepository, notificationRepository, settingsRepository, cfg.FrontendURL)
 	monitorService := service.NewMonitorService(monitorRepository, settingsService, subscriptionService)
 	notificationService := service.NewNotificationService(settingsService, incidentRepository, recipientRepository, notificationRepository, monitorRepository, slowResponseRepository, subscriptionService, cfg.FrontendURL)
-	userService := service.NewUserService(userRepository, passwordResetRepository, settingsService, cfg.FrontendURL)
+	userService := service.NewUserService(userRepository, passwordResetRepository, settingsService, cfg.FrontendURL, notificationRepository)
 
 	httpChecker := checker.NewHTTPChecker(10 * time.Second)
 	websiteService := service.NewWebsiteService(httpChecker)
@@ -58,10 +64,11 @@ func Run() {
 	monitorController := controller.NewMonitorController(monitorService)
 	settingsController := controller.NewSettingsController(settingsService)
 	notificationController := controller.NewNotificationController(notificationService)
-	authController := controller.NewAuthController(userService)
+	authController := controller.NewAuthController(userService, db)
 	userController := controller.NewUserController(userService)
+	incidentController := controller.NewIncidentController(db)
 
-	engine := router.New(websiteController, monitorController, settingsController, notificationController, authController, userController, db)
+	engine := router.New(websiteController, monitorController, settingsController, notificationController, authController, userController, incidentController, db)
 
 	healthService := service.NewHealthService()
 	monitorScheduler := scheduler.NewMonitorScheduler(monitorRepository, settingsService, notificationService, healthService, 5*time.Second)
@@ -70,7 +77,7 @@ func Run() {
 	notificationWorker := scheduler.NewNotificationWorker(notificationRepository, settingsService, monitorRepository, 5*time.Second, cfg.FrontendURL)
 	notificationWorker.Start(ctx)
 
-	log.Printf("WebSage API listening on :%s", cfg.Port)
+	log.Printf("Website Monitoring API listening on :%s", cfg.Port)
 	if err := engine.Run(":" + cfg.Port); err != nil {
 		log.Fatalf("server failed: %v", err)
 	}

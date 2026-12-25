@@ -38,7 +38,7 @@ func (uc *UserController) Invite(c *gin.Context) {
 	origin := utils.GetSecureRequestOrigin(c.Request)
 	ctx := context.WithValue(c.Request.Context(), "origin", origin)
 
-	u, inviteLink, err := uc.userService.InviteUser(ctx, req.Email, req.Role)
+	u, inviteLink, emailSent, emailError, err := uc.userService.InviteUser(ctx, req.Email, req.Role)
 	if err != nil {
 		utils.JSONError(c, http.StatusBadRequest, err.Error())
 		return
@@ -47,6 +47,8 @@ func (uc *UserController) Invite(c *gin.Context) {
 	c.JSON(http.StatusCreated, gin.H{
 		"user":        u,
 		"invite_link": inviteLink,
+		"email_sent":  emailSent,
+		"email_error": emailError,
 	})
 }
 

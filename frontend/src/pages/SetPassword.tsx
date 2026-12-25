@@ -175,8 +175,7 @@ export default function SetPassword() {
               <TrendingUp className="h-5 w-5 text-black" strokeWidth={2.5} />
             </span>
             <span className="text-xl font-semibold tracking-tight">
-              <span className="bg-gradient-to-r from-emerald-400 to-emerald-300 bg-clip-text text-transparent">GROWTH</span>{' '}
-              <span className="bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">NATIVES</span>
+              <span className="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">Website Monitoring</span>
             </span>
           </div>
           <p className="text-sm text-white/40">Internal Office Admin Portal</p>
@@ -202,8 +201,8 @@ export default function SetPassword() {
               </h1>
               <p className="mt-1.5 text-sm text-white/45">
                 {status === 'success'
-                  ? 'Your WebSage account has been activated successfully.'
-                  : 'Please set a secure password to activate your WebSage account.'}
+                  ? 'Your Website Monitoring account has been activated successfully.'
+                  : 'Please set a secure password to activate your Website Monitoring account.'}
               </p>
             </div>
 
@@ -220,7 +219,7 @@ export default function SetPassword() {
                     <ShieldCheck className="h-8 w-8" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-white">Welcome to WebSage</h2>
+                    <h2 className="text-xl font-bold text-white">Welcome to Website Monitoring</h2>
                     <p className="mt-2 text-sm text-zinc-400">You're all set. Sign in to begin monitoring your infrastructure.</p>
                   </div>
                   <motion.button
@@ -407,7 +406,7 @@ export default function SetPassword() {
 
         {/* Footer info below card */}
         <div className="mt-8 text-center text-xs text-white/20">
-          &copy; {new Date().getFullYear()} Growth Natives &mdash; Internal Systems
+          &copy; {new Date().getFullYear()} Website Monitoring
         </div>
       </div>
     </div>

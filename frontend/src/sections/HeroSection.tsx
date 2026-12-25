@@ -32,7 +32,7 @@ export default function HeroSection() {
               className="text-base sm:text-lg text-muted-foreground max-w-lg leading-relaxed"
             >
               Monitor globally. Analyze instantly. Resolve automatically.
-              WebSage continuously monitors your websites, APIs, and services with
+              Website Monitoring continuously monitors your websites, APIs, and services with
               real-time health checks, lightning-fast response tracking, and instant
               downtime alerts.
             </motion.p>

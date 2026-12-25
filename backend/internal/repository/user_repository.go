@@ -7,7 +7,9 @@ import (
 
 	"websage/backend/internal/model"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/crypto/bcrypt"
 )
 
 type UserRepository interface {
@@ -20,6 +22,48 @@ type UserRepository interface {
 	Delete(ctx context.Context, id string) error
 }
 
+// EnsureSoleSuperAdmin makes the configured owner the only active super-admin.
+// It runs on every startup, so an old seeded administrator cannot regain access.
+func (r *postgresUserRepository) EnsureSoleSuperAdmin(ctx context.Context, email, password string) error {
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), 12)
+	if err != nil {
+		return fmt.Errorf("hash initial administrator password: %w", err)
+	}
+
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("begin initial administrator bootstrap: %w", err)
+	}
+	defer tx.Rollback(ctx)
+
+	if _, err := tx.Exec(ctx, `
+		UPDATE users
+		SET role = 'ADMIN', status = 'DISABLED', updated_at = NOW()
+		WHERE role = 'SUPER_ADMIN' AND LOWER(email) <> LOWER($1)
+	`, email); err != nil {
+		return fmt.Errorf("disable previous super administrators: %w", err)
+	}
+
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO users (email, password_hash, role, status)
+		VALUES ($1, $2, 'SUPER_ADMIN', 'ACTIVE')
+		ON CONFLICT (email) DO UPDATE
+		SET password_hash = EXCLUDED.password_hash,
+			role = 'SUPER_ADMIN',
+			status = 'ACTIVE',
+			invite_token = NULL,
+			invite_token_expires_at = NULL,
+			updated_at = NOW()
+	`, email, string(hash)); err != nil {
+		return fmt.Errorf("upsert initial administrator: %w", err)
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit initial administrator bootstrap: %w", err)
+	}
+	return nil
+}
+
 type postgresUserRepository struct {
 	db *pgxpool.Pool
 }
@@ -28,10 +72,22 @@ func NewUserRepository(db *pgxpool.Pool) UserRepository {
 	return &postgresUserRepository{db: db}
 }
 
+// BootstrapSoleSuperAdmin is kept outside UserRepository because regular user
+// services do not need startup-only ownership management.
+func BootstrapSoleSuperAdmin(ctx context.Context, db *pgxpool.Pool, email, password string) error {
+	return (&postgresUserRepository{db: db}).EnsureSoleSuperAdmin(ctx, email, password)
+}
+
 func (r *postgresUserRepository) CreateInvite(ctx context.Context, email string, role string, token string, expiresAt time.Time) (model.User, error) {
 	query := `
 		INSERT INTO users(email, role, status, invite_token, invite_token_expires_at)
 		VALUES($1, $2, 'INVITED', $3, $4)
+		ON CONFLICT (email) DO UPDATE
+		SET role = EXCLUDED.role,
+			invite_token = EXCLUDED.invite_token,
+			invite_token_expires_at = EXCLUDED.invite_token_expires_at,
+			updated_at = NOW()
+		WHERE users.status = 'INVITED'
 		RETURNING id, email, role, status, created_at, updated_at
 	`
 	var u model.User
@@ -39,6 +95,12 @@ func (r *postgresUserRepository) CreateInvite(ctx context.Context, email string,
 		&u.ID, &u.Email, &u.Role, &u.Status, &u.CreatedAt, &u.UpdatedAt,
 	)
 	if err != nil {
+		// A matching active or disabled account must not be overwritten. A
+		// pending account is updated above, which lets administrators resend an
+		// invitation after correcting their SMTP configuration.
+		if err == pgx.ErrNoRows {
+			return model.User{}, model.ErrConflict
+		}
 		return model.User{}, mapDBError(err)
 	}
 	return u, nil

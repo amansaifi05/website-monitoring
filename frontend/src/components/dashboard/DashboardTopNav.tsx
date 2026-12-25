@@ -85,7 +85,7 @@ export function DashboardTopNav({
           </Button>
           
           <div className="min-w-0 flex-1">
-            <p className="hidden sm:block text-xs uppercase tracking-[0.18em] text-muted-foreground">WebSage Dashboard</p>
+            <p className="hidden sm:block text-xs uppercase tracking-[0.18em] text-muted-foreground">Website Monitoring Dashboard</p>
             <h1 className="truncate text-base font-semibold sm:text-xl md:text-2xl">Website Monitoring</h1>
           </div>
 

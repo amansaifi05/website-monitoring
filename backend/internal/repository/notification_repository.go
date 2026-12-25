@@ -15,6 +15,7 @@ import (
 
 type NotificationRepository interface {
 	QueueNotification(ctx context.Context, monitorID string, incidentID *string, recipient string, emailType string, subject string, body string) error
+	RecordDelivery(ctx context.Context, recipient string, emailType string, subject string, body string, status string, errorMessage string) error
 	GetPendingNotifications(ctx context.Context, limit int) ([]model.EmailHistoryItem, error)
 	UpdateStatus(ctx context.Context, id string, status string, retryCount int, errorMessage string) error
 	GetHistory(ctx context.Context, limit int) ([]model.EmailHistoryItem, error)
@@ -60,6 +61,19 @@ func (r *postgresNotificationRepository) QueueNotification(ctx context.Context, 
 
 	if err != nil {
 		return fmt.Errorf("queue notification: %w", err)
+	}
+	return nil
+}
+
+// RecordDelivery stores email attempts that are sent immediately (such as
+// invitations and SMTP tests) so they appear alongside queued monitor alerts.
+func (r *postgresNotificationRepository) RecordDelivery(ctx context.Context, recipient string, emailType string, subject string, body string, status string, errorMessage string) error {
+	_, err := r.db.Exec(ctx, `
+		INSERT INTO notification_queue(recipient, email_type, status, retry_count, error_message, subject, body, sent_at)
+		VALUES($1, $2, $3, 0, NULLIF($4, ''), NULLIF($5, ''), NULLIF($6, ''), CASE WHEN $3 = 'SENT' THEN NOW() ELSE NULL END)
+	`, recipient, emailType, status, errorMessage, subject, body)
+	if err != nil {
+		return fmt.Errorf("record email delivery: %w", err)
 	}
 	return nil
 }

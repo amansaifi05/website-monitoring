@@ -85,7 +85,7 @@ Select the installation method matching your operating system:
 
 ## 🗄️ Database Initialization
 
-WebSage requires a database named `Websage`. The backend will automatically create tables and run schema migrations upon starting.
+WebSage uses PostgreSQL. The backend automatically creates tables and runs schema migrations when it starts. For the included Docker setup, the database is named `websage` and is created automatically.
 
 ### Step 1: Log into PostgreSQL
 Open your command prompt or terminal and connect to your local PostgreSQL instance:
@@ -117,16 +117,17 @@ Exit the console:
 Both backend and frontend can be customized using environment variables.
 
 ### 1. Backend Config
-Navigate to the `backend` folder and configure variables. You can run these commands or set them in your terminal before launching the server.
+Navigate to the `backend` folder and configure `backend/.env`. The local clone already has an ignored configuration file; a tracked `backend/.env.example` is available for future clean clones.
 
 * **Database Connection String Format**:
   `postgres://<username>:<password>@localhost:5432/Websage?sslmode=disable`
 
-Default configurations are automatically used if variables are not set:
-- **Port**: `8080`
-- **Database URL**: `postgres://postgres:pradeep@localhost:5432/Websage?sslmode=disable`
-- **Frontend URL**: `http://localhost:3000`
-- **JWT Secret**: `websage-super-secret-key-change-in-production`
+The following settings are required and deliberately have no insecure defaults:
+- **Database URL**: `DATABASE_URL=postgres://<username>:<password>@localhost:5432/<database>?sslmode=disable`
+- **JWT Secret**: `JWT_SECRET` with at least 32 characters
+- **Project owner**: `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD`
+
+At each backend startup, the configured owner is activated as `SUPER_ADMIN` and every other super-admin is disabled. The password is stored as a bcrypt hash in PostgreSQL, never as plaintext.
 
 ### 2. Frontend Config
 Navigate to the `frontend` folder. Make sure a `.env` file exists with the following configuration:

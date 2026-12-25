@@ -136,9 +136,12 @@ func TestInviteUser_DynamicOrigin(t *testing.T) {
 
 	t.Run("Context contains origin", func(t *testing.T) {
 		ctx := context.WithValue(context.Background(), "origin", "https://websage.demandtech.org")
-		_, link, err := userService.InviteUser(ctx, "test@example.com", "EMPLOYEE")
+		_, link, emailSent, emailError, err := userService.InviteUser(ctx, "test@example.com", "EMPLOYEE")
 		if err != nil {
 			t.Fatalf("InviteUser failed: %v", err)
+		}
+		if emailSent || emailError == "" {
+			t.Fatal("expected an unconfigured SMTP server to be reported without losing the invite link")
 		}
 
 		expectedPrefix := "https://websage.demandtech.org/set-password?token="
@@ -149,7 +152,7 @@ func TestInviteUser_DynamicOrigin(t *testing.T) {
 
 	t.Run("Context does not contain origin (falls back to default)", func(t *testing.T) {
 		ctx := context.Background()
-		_, link, err := userService.InviteUser(ctx, "test@example.com", "EMPLOYEE")
+		_, link, _, _, err := userService.InviteUser(ctx, "test@example.com", "EMPLOYEE")
 		if err != nil {
 			t.Fatalf("InviteUser failed: %v", err)
 		}

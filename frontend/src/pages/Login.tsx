@@ -127,8 +127,7 @@ export default function Login() {
               <TrendingUp className="h-5 w-5 text-black" strokeWidth={2.5} />
             </span>
             <span className="text-xl font-semibold tracking-tight">
-              <span className="bg-gradient-to-r from-emerald-400 to-emerald-300 bg-clip-text text-transparent">GROWTH</span>{' '}
-              <span className="bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">NATIVES</span>
+              <span className="bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">Website Monitoring</span>
             </span>
           </div>
           <p className="text-sm text-white/40">Internal Office Admin Portal</p>
@@ -165,7 +164,7 @@ export default function Login() {
                     id="email"
                     type="email"
                     autoComplete="username"
-                    placeholder="you@growthnatives.com"
+                    placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     onBlur={() => handleBlur('email')}
@@ -306,7 +305,7 @@ export default function Login() {
           transition={{ delay: 0.4, duration: 0.6 }}
           className="mt-8 text-center text-xs text-white/25"
         >
-          © {new Date().getFullYear()} Growth Natives — Internal Systems
+          © {new Date().getFullYear()} Website Monitoring
         </motion.p>
       </div>
     </div>

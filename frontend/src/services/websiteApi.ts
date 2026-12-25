@@ -1,4 +1,4 @@
-import type { AppSettings, DashboardStats, Monitor, MonitorPayload, NotificationSettings, Recipient, EmailHistoryItem, User, PaginatedActivityResponse } from '@/types/monitor';
+import type { AppSettings, DashboardStats, Monitor, MonitorPayload, NotificationSettings, Recipient, EmailHistoryItem, User, PaginatedActivityResponse, Incident } from '@/types/monitor';
 
 export type WebsiteStatus = 'UP' | 'DOWN';
 
@@ -41,7 +41,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers,
     });
   } catch {
-    throw new Error('Cannot reach the WebSage API. Make sure the Go backend is running on port 8080.');
+    throw new Error('Cannot reach the Website Monitoring API. Make sure the Go backend is running on port 8080.');
   }
 
   if (response.status === 204) {
@@ -67,7 +67,7 @@ function errorMessage(payload: unknown): string {
       return errorPayload.message;
     }
   }
-  return 'WebSage API request failed.';
+  return 'Website Monitoring API request failed.';
 }
 
 export function validateWebsiteUrl(value: string): string | null {
@@ -151,6 +151,8 @@ export function getRecentActivity(
   return request<PaginatedActivityResponse>(`/activity?${params.toString()}`);
 }
 
+export function listIncidents(status?: 'OPEN' | 'RESOLVED'): Promise<Incident[]> { return request<Incident[]>(`/incidents${status ? `?status=${status}` : ''}`); }
+
 export function getSettings(): Promise<AppSettings> {
   return request<AppSettings>('/settings');
 }
@@ -212,8 +214,14 @@ export function getCurrentUser(): Promise<User> {
   return request<User>('/auth/me');
 }
 
-export function logout(): Promise<any> {
-  return request<any>('/auth/logout', { method: 'POST' });
+// Accept the current token explicitly because logout clears browser storage
+// before the request finishes, while the server still needs it to revoke the
+// session.
+export function logout(token?: string): Promise<any> {
+  return request<any>('/auth/logout', {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
 }
 
 export function setPassword(payload: any): Promise<any> {

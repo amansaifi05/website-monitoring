@@ -268,7 +268,7 @@ func buildMonitorConfirmationEmail(monitor model.Monitor, frontendURL string) (s
 		<a href="%s/dashboard" style="display: inline-block; padding: 12px 24px; color: #ffffff; background-color: #6366f1; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px;">Open Dashboard</a>
 	</div>
 	<hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-	<p style="font-size: 11px; color: #64748b; margin-bottom: 0;">This email was sent from your WebSage monitoring instance at <a href="%s" style="color: #6366f1; text-decoration: none; font-weight: bold;">%s</a>.</p>
+	<p style="font-size: 11px; color: #64748b; margin-bottom: 0;">This email was sent from your Website Monitoring instance at <a href="%s" style="color: #6366f1; text-decoration: none; font-weight: bold;">%s</a>.</p>
 </div>
 	`, monitor.Name, monitor.Name, monitor.URL, monitor.URL, statusColor, monitor.CurrentStatus, httpStatusStr, responseTimeStr, checkedAtStr, monitor.MonitoringRegion, monitor.CheckInterval, strings.TrimSuffix(frontendURL, "/"), strings.TrimSuffix(frontendURL, "/"), strings.TrimSuffix(frontendURL, "/"))
 
@@ -276,7 +276,7 @@ func buildMonitorConfirmationEmail(monitor model.Monitor, frontendURL string) (s
 }
 
 func buildGlobalOnboardingEmail(monitors []model.Monitor, frontendURL string) (string, string) {
-	subject := "✅ WebSage Alert Subscription Activated"
+	subject := "✅ Website Monitoring Alert Subscription Activated"
 
 	var tableRows strings.Builder
 	totalMonitors := len(monitors)
@@ -325,8 +325,8 @@ func buildGlobalOnboardingEmail(monitors []model.Monitor, frontendURL string) (s
 
 	body := fmt.Sprintf(`
 <div style="font-family: sans-serif; padding: 25px; max-width: 700px; border: 1px solid #e2e8f0; border-radius: 8px;">
-	<h2 style="color: #6366f1; margin-top: 0; font-size: 20px;">Welcome to WebSage Monitoring</h2>
-	<p style="color: #4b5563; font-size: 15px;">Your email has been successfully subscribed to WebSage.</p>
+	<h2 style="color: #6366f1; margin-top: 0; font-size: 20px;">Welcome to Website Monitoring</h2>
+	<p style="color: #4b5563; font-size: 15px;">Your email has been successfully subscribed to Website Monitoring.</p>
 	<p style="color: #4b5563; font-size: 15px;">You will receive notifications whenever any monitored website changes status.</p>
 	<p style="color: #4b5563; font-size: 15px; margin-bottom: 20px;">Below is the current health status of every monitored website.</p>
 	
@@ -356,7 +356,7 @@ func buildGlobalOnboardingEmail(monitors []model.Monitor, frontendURL string) (s
 		<a href="%s/dashboard" style="display: inline-block; padding: 12px 24px; color: #475569; background-color: #f1f5f9; text-decoration: none; border-radius: 6px; font-weight: bold; font-size: 14px;">Notification Settings</a>
 	</div>
 	<hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;" />
-	<p style="font-size: 11px; color: #64748b; margin-bottom: 0;">This email was sent from your WebSage monitoring instance at <a href="%s" style="color: #6366f1; text-decoration: none; font-weight: bold;">%s</a>.</p>
+	<p style="font-size: 11px; color: #64748b; margin-bottom: 0;">This email was sent from your Website Monitoring instance at <a href="%s" style="color: #6366f1; text-decoration: none; font-weight: bold;">%s</a>.</p>
 </div>
 	`, tableRows.String(), totalMonitors, upCount, downCount, strings.TrimSuffix(frontendURL, "/"), strings.TrimSuffix(frontendURL, "/"), strings.TrimSuffix(frontendURL, "/"), strings.TrimSuffix(frontendURL, "/"))
 

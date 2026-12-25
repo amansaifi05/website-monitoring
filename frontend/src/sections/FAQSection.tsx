@@ -9,9 +9,9 @@ import {
 
 const FAQS = [
   {
-    question: 'How does WebSage monitoring work?',
+    question: 'How does Website Monitoring work?',
     answer:
-      'WebSage uses a global network of monitoring nodes to check your websites and APIs at regular intervals. We perform HTTP/HTTPS requests from multiple locations worldwide and measure response time, status codes, and SSL certificate validity. If a check fails from multiple locations, we instantly alert you through your chosen notification channels.',
+      'Website Monitoring uses a global network of monitoring nodes to check your websites and APIs at regular intervals. We perform HTTP/HTTPS requests from multiple locations worldwide and measure response time, status codes, and SSL certificate validity. If a check fails from multiple locations, we instantly alert you through your chosen notification channels.',
   },
   {
     question: 'What check intervals are available?',
@@ -21,7 +21,7 @@ const FAQS = [
   {
     question: 'How are alerts delivered?',
     answer:
-      'WebSage supports multiple notification channels including Email, SMS, Slack, Discord, Microsoft Teams, PagerDuty, Opsgenie, and custom Webhooks. You can configure different channels for different websites and set escalation policies for critical alerts.',
+      'Website Monitoring supports multiple notification channels including Email, SMS, Slack, Discord, Microsoft Teams, PagerDuty, Opsgenie, and custom Webhooks. You can configure different channels for different websites and set escalation policies for critical alerts.',
   },
   {
     question: 'Can I create public status pages?',
@@ -36,12 +36,12 @@ const FAQS = [
   {
     question: 'How does SSL monitoring work?',
     answer:
-      'WebSage automatically checks your SSL certificates for expiration and configuration issues. We alert you before certificates expire and detect common SSL problems like certificate chain issues, weak ciphers, and protocol vulnerabilities.',
+      'Website Monitoring automatically checks your SSL certificates for expiration and configuration issues. We alert you before certificates expire and detect common SSL problems like certificate chain issues, weak ciphers, and protocol vulnerabilities.',
   },
   {
-    question: 'Can I self-host WebSage?',
+    question: 'Can I self-host Website Monitoring?',
     answer:
-      'Yes, our Enterprise plan includes a self-hosted option for organizations with strict compliance requirements. You can deploy WebSage on your own infrastructure with full data privacy and control.',
+      'Yes, our Enterprise plan includes a self-hosted option for organizations with strict compliance requirements. You can deploy Website Monitoring on your own infrastructure with full data privacy and control.',
   },
   {
     question: 'What is your data retention policy?',
@@ -68,7 +68,7 @@ export default function FAQSection() {
             Frequently asked questions
           </h2>
           <p className="text-sm text-muted-foreground max-w-lg mx-auto">
-            Everything you need to know about WebSage
+            Everything you need to know about Website Monitoring
           </p>
         </motion.div>
 

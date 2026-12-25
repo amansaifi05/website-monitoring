@@ -50,13 +50,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function logout() {
+    // Capture the token before clearing storage. The previous implementation
+    // removed it first, so the API request had no Authorization header and the
+    // server could not revoke the active session.
+    const token = localStorage.getItem('websage_token');
+    localStorage.removeItem('websage_token');
+    setUser(null);
     try {
-      await apiLogout();
+      if (token) {
+        await apiLogout(token);
+      }
     } catch (err) {
+      // Local logout is complete even if the backend is temporarily offline.
       console.error('Logout error:', err);
-    } finally {
-      localStorage.removeItem('websage_token');
-      setUser(null);
     }
   }
 

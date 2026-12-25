@@ -49,7 +49,7 @@ const FEATURES = [
     icon: Server,
     title: 'Self-Hosted Option',
     description:
-      'Deploy WebSage on your own infrastructure for complete data privacy and control. Perfect for enterprises with strict compliance requirements.',
+      'Deploy Website Monitoring on your own infrastructure for complete data privacy and control. Perfect for enterprises with strict compliance requirements.',
     color: '#06b6d4',
   },
 ];

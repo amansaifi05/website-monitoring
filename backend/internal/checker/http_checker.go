@@ -59,7 +59,7 @@ func CheckHTTP(ctx context.Context, rawURL string, timeout time.Duration, expect
 		result.ErrorDetail = "Create request failed: " + err.Error()
 		return result
 	}
-	req.Header.Set("User-Agent", "WebSage-Uptime-Checker/2.0")
+	req.Header.Set("User-Agent", "Website-Monitoring-Checker/2.0")
 
 	start := time.Now()
 	resp, err := client.Do(req)

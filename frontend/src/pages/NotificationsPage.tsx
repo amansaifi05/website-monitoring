@@ -33,7 +33,7 @@ export default function NotificationsPage() {
     smtp_username: '',
     smtp_password: '',
     smtp_from_email: '',
-    smtp_from_name: 'WebSage Alert',
+    smtp_from_name: 'Website Monitoring Alert',
     email_notifications_enabled: false,
     send_down_alerts: true,
     send_recovery_alerts: true,
@@ -242,7 +242,7 @@ export default function NotificationsPage() {
                   <Input
                     id="smtp_from_email"
                     type="email"
-                    placeholder="alerts@websage.io"
+                    placeholder="alerts@example.com"
                     value={settings.smtp_from_email}
                     onChange={(e) => setSettings((c) => ({ ...c, smtp_from_email: e.target.value }))}
                   />
@@ -251,7 +251,7 @@ export default function NotificationsPage() {
                   <Label htmlFor="smtp_from_name">From Name</Label>
                   <Input
                     id="smtp_from_name"
-                    placeholder="WebSage Alert"
+                    placeholder="Website Monitoring Alert"
                     value={settings.smtp_from_name}
                     onChange={(e) => setSettings((c) => ({ ...c, smtp_from_name: e.target.value }))}
                   />
@@ -435,7 +435,7 @@ export default function NotificationsPage() {
       <div className="liquid-glass rounded-md p-5 space-y-4 w-full min-w-0 overflow-hidden">
         <div className="relative z-10">
           <h2 className="text-base font-semibold">Email Delivery History Logs</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">Real-time status of outgoing notification mails.</p>
+          <p className="text-xs text-muted-foreground mt-0.5">Delivery status for monitor alerts, invitation emails, and SMTP test emails.</p>
         </div>
 
         <div className="relative z-10 overflow-x-auto rounded-md border border-border/50 bg-card/20">
@@ -462,11 +462,11 @@ export default function NotificationsPage() {
                 history.map((item) => (
                   <tr key={item.id} className="border-b border-border/30 hover:bg-muted/10 transition-colors">
                     <td className="p-3 font-medium">
-                      <div>{item.monitor_name}</div>
-                      <div className="text-[10px] text-muted-foreground font-mono">{item.url}</div>
+                      <div>{item.monitor_name || 'System email'}</div>
+                      {item.url && <div className="text-[10px] text-muted-foreground font-mono">{item.url}</div>}
                     </td>
                     <td className="p-3 font-medium">
-                      <span className={`px-2 py-0.5 rounded text-[10px] ${item.email_type === 'DOWN' ? 'bg-red-500/10 text-red-400' : 'bg-emerald-500/10 text-emerald-400'
+                      <span className={`px-2 py-0.5 rounded text-[10px] ${item.email_type === 'DOWN' ? 'bg-red-500/10 text-red-400' : item.email_type === 'INVITATION' ? 'bg-blue-500/10 text-blue-400' : item.email_type === 'TEST' ? 'bg-violet-500/10 text-violet-400' : 'bg-emerald-500/10 text-emerald-400'
                         }`}>
                         {item.email_type}
                       </span>

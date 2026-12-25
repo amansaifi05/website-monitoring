@@ -9,7 +9,7 @@ const TESTIMONIALS = [
     company: 'Vercel',
     avatar: 'SC',
     content:
-      'WebSage has been instrumental in keeping our edge network running smoothly. The sub-minute alerting has saved us countless times during incidents.',
+      'Website Monitoring has been instrumental in keeping our edge network running smoothly. The sub-minute alerting has saved us countless times during incidents.',
     rating: 5,
   },
   {
@@ -27,7 +27,7 @@ const TESTIMONIALS = [
     company: 'Linear',
     avatar: 'ER',
     content:
-      'The team loves the status pages we can share with customers. WebSage makes incident communication effortless and keeps our users informed.',
+      'The team loves the status pages we can share with customers. Website Monitoring makes incident communication effortless and keeps our users informed.',
     rating: 5,
   },
 ];
@@ -50,7 +50,7 @@ export default function TestimonialsSection() {
             Trusted by engineering teams worldwide
           </h2>
           <p className="text-sm text-muted-foreground max-w-lg mx-auto">
-            See what industry leaders say about WebSage
+            See what industry leaders say about Website Monitoring
           </p>
         </motion.div>
 

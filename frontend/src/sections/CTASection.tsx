@@ -87,7 +87,7 @@ export default function CTASection() {
                 </h2>
 
                 <p className="mt-4 text-sm sm:text-base text-muted-foreground leading-relaxed">
-                  WebSage validates the URL, calls the Go API, measures response time, captures the HTTP status code, and returns a clean UP or DOWN result.
+                  Website Monitoring validates the URL, calls the Go API, measures response time, captures the HTTP status code, and returns a clean UP or DOWN result.
                 </p>
               </div>
 

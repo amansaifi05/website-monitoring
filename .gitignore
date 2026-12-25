@@ -9,6 +9,8 @@ frontend/dist/
 # ----------------------------
 .env
 .env.*
+!.env.example
+!backend/.env.example
 backend/.env
 frontend/.env
 

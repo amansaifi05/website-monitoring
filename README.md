@@ -39,28 +39,36 @@ For a comprehensive, step-by-step local setup guide covering tool installations 
 
 ### Quick Start
 
-#### 1. Database Setup
-Ensure PostgreSQL is running and create a database named `Websage`. Configure your connection string in the environment variables (e.g. `DATABASE_URL`).
+#### 1. Configure your local database and owner account
+The clone includes local-only `.env` files (ignored by Git). They configure PostgreSQL and set `amanks88824@gmail.com` as the sole super-admin. Change the database credentials and JWT secret before exposing the app outside your computer. Never commit either `.env` file.
 
-#### 2. Run Go Backend
+For a fresh copy, use the tracked templates:
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item backend/.env.example backend/.env
+```
+
+#### 2. Start the full stack with Docker
+
+```powershell
+docker compose up --build
+```
+
+This creates the local PostgreSQL database on port `5435`, runs migrations, creates your owner account, then serves the app at `http://localhost:3000`.
+
+#### 3. Run Go Backend manually (alternative)
 1. Navigate to the backend directory:
    ```bash
    cd backend
    ```
-2. Set up environment variables (optional, defaults will apply):
-   ```bash
-   # Windows PowerShell
-   $env:PORT="8080"
-   $env:DATABASE_URL="postgres://postgres:password@localhost:5432/Websage?sslmode=disable"
-   $env:JWT_SECRET="your-secure-secret-key"
-   ```
-3. Build and run the server:
+2. Start only the database with `docker compose up -d db`, then build and run the server:
    ```bash
    go run .
    ```
    The backend API will start on **`http://localhost:8080`**.
 
-#### 3. Run React Frontend
+#### 4. Run React Frontend manually
 1. Navigate to the frontend directory:
    ```bash
    cd ../frontend

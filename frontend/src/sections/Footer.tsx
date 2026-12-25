@@ -129,7 +129,7 @@ export default function Footer({ variant = 'landing', className = '' }: FooterPr
                 >
                   <span className="text-background text-xs font-bold font-display">W</span>
                 </motion.div>
-                <span className="font-display font-bold">WebSage</span>
+                <span className="font-display font-bold">Website Monitoring</span>
               </a>
               <p className="text-xs text-muted-foreground leading-relaxed mb-6 max-w-[240px]">
                 Intelligent website consensus infrastructure monitoring for modern teams.
@@ -183,7 +183,7 @@ export default function Footer({ variant = 'landing', className = '' }: FooterPr
           {/* Bottom Row */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-8 border-t border-border/40">
             <p className="text-xs text-muted-foreground text-center sm:text-left">
-              &copy; {new Date().getFullYear()} WebSage. All rights reserved.
+              &copy; {new Date().getFullYear()} Website Monitoring. All rights reserved.
             </p>
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-emerald-500/10 bg-emerald-500/5 backdrop-blur-sm">
               <div className="status-dot flex items-center justify-center" style={{ width: 8, height: 8 }}>
@@ -215,7 +215,7 @@ export default function Footer({ variant = 'landing', className = '' }: FooterPr
                 <div className="w-5 h-5 rounded-md bg-foreground text-background flex items-center justify-center text-[10px] font-bold group-hover:bg-primary group-hover:text-background transition-colors duration-200">
                   W
                 </div>
-                <span className="font-display tracking-tight font-semibold">WebSage</span>
+                <span className="font-display tracking-tight font-semibold">Website Monitoring</span>
               </a>
               <p className="text-[11px] text-muted-foreground/80 text-center sm:text-left">
                 &copy; {new Date().getFullYear()} All rights reserved.
