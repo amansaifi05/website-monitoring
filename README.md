@@ -1,6 +1,6 @@
-# 🌐 WebSage
+# 🌐 Website Monitoring
 
-WebSage is a lightweight, high-performance, self-hosted website monitoring dashboard. It tracks website uptime, response times, SSL certificates, and WHOIS domain expirations, using a multi-node consensus mechanism to eliminate false-alarm alerts.
+Website Monitoring is a lightweight, high-performance, self-hosted website monitoring dashboard. It tracks website uptime, response times, SSL certificates, and WHOIS domain expirations, using a multi-node consensus mechanism to eliminate false-alarm alerts.
 
 ---
 
@@ -39,8 +39,14 @@ For a comprehensive, step-by-step local setup guide covering tool installations 
 
 ### Quick Start
 
-#### 1. Configure your local database and owner account
-The clone includes local-only `.env` files (ignored by Git). They configure PostgreSQL and set `amanks88824@gmail.com` as the sole super-admin. Change the database credentials and JWT secret before exposing the app outside your computer. Never commit either `.env` file.
+#### 1. Clone and configure
+
+```bash
+git clone https://github.com/amansaifi05/website-monitoring.git
+cd website-monitoring
+```
+
+The repository includes environment templates for local development. Copy them before starting:
 
 For a fresh copy, use the tracked templates:
 
@@ -48,6 +54,17 @@ For a fresh copy, use the tracked templates:
 Copy-Item .env.example .env
 Copy-Item backend/.env.example backend/.env
 ```
+
+#### Default login
+
+After starting the app, every user can sign in with:
+
+```text
+Username: admin
+Password: admin
+```
+
+This is a shared demo super-admin account. It has full access, so change `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` in `.env` and `backend/.env` before making the project public.
 
 #### 2. Start the full stack with Docker
 

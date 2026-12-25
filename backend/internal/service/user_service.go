@@ -19,7 +19,7 @@ import (
 )
 
 var (
-	ErrInvalidCredentials = errors.New("invalid email or password")
+	ErrInvalidCredentials = errors.New("invalid username or password")
 	ErrUserDisabled       = errors.New("user account is disabled")
 	ErrInviteExpired      = errors.New("invite link has expired")
 	ErrInvalidToken       = errors.New("invalid invite token")

@@ -17,7 +17,9 @@ type User struct {
 }
 
 type LoginRequest struct {
-	Email    string `json:"email" binding:"required,email"`
+	// Email is retained as the JSON field name for backwards compatibility.
+	// It accepts either a username (for the default admin account) or an email.
+	Email    string `json:"email" binding:"required"`
 	Password string `json:"password" binding:"required"`
 }
 

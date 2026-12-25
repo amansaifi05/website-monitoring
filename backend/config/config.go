@@ -3,7 +3,6 @@ package config
 import (
 	"bufio"
 	"fmt"
-	"net/mail"
 	"os"
 	"strconv"
 	"strings"
@@ -45,11 +44,11 @@ func Load() (Config, error) {
 	if len(cfg.JWTSecret) < 32 {
 		return Config{}, fmt.Errorf("JWT_SECRET must be at least 32 characters")
 	}
-	if _, err := mail.ParseAddress(cfg.InitialAdminEmail); err != nil {
-		return Config{}, fmt.Errorf("INITIAL_ADMIN_EMAIL must be a valid email address")
+	if strings.TrimSpace(cfg.InitialAdminEmail) == "" {
+		return Config{}, fmt.Errorf("INITIAL_ADMIN_EMAIL is required")
 	}
-	if len(cfg.InitialAdminPassword) < 8 {
-		return Config{}, fmt.Errorf("INITIAL_ADMIN_PASSWORD must be at least 8 characters")
+	if len(cfg.InitialAdminPassword) < 5 {
+		return Config{}, fmt.Errorf("INITIAL_ADMIN_PASSWORD must be at least 5 characters")
 	}
 	return cfg, nil
 }

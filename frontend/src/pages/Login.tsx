@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mail, Lock, Eye, EyeOff, Loader2, ShieldCheck, ArrowRight, TrendingUp } from 'lucide-react';
+import { User, Lock, Eye, EyeOff, Loader2, ShieldCheck, ArrowRight, TrendingUp } from 'lucide-react';
 import { useMousePosition } from '@/hooks/useMousePosition';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -13,8 +13,6 @@ const ThreeBackground = lazy(() => import('@/components/ThreeBackground'));
  * the 3D layer. The animation can fail/be disabled and login logic is
  * completely unaffected.
  * ---------------------------------------------------------------------- */
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 interface FormErrors {
   email?: string;
   password?: string;
@@ -23,9 +21,7 @@ interface FormErrors {
 function validate(email: string, password: string): FormErrors {
   const errors: FormErrors = {};
   if (!email.trim()) {
-    errors.email = 'Email is required';
-  } else if (!EMAIL_REGEX.test(email)) {
-    errors.email = 'Enter a valid email address';
+    errors.email = 'Username is required';
   }
   if (!password) {
     errors.password = 'Password is required';
@@ -153,18 +149,18 @@ export default function Login() {
             </div>
 
             <form onSubmit={handleSubmit} noValidate className="space-y-5">
-              {/* Email */}
+              {/* Username */}
               <div className="space-y-1.5">
                 <Label htmlFor="email" className="text-xs font-medium text-white/60">
-                  Email address
+                  Username
                 </Label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
                   <input
                     id="email"
-                    type="email"
+                    type="text"
                     autoComplete="username"
-                    placeholder="you@example.com"
+                    placeholder="admin"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     onBlur={() => handleBlur('email')}

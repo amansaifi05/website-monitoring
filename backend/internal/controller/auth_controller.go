@@ -29,7 +29,7 @@ func NewAuthController(userService service.UserService, db *pgxpool.Pool) *AuthC
 func (ac *AuthController) Login(c *gin.Context) {
 	var req model.LoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
-		utils.JSONError(c, http.StatusBadRequest, "Email and password are required")
+		utils.JSONError(c, http.StatusBadRequest, "Username and password are required")
 		return
 	}
 
